@@ -125,7 +125,14 @@ Deno.serve(async (req: Request) => {
   if (hook && auth === `Bearer ${hook}`) {
     const ev = body?.event || {};
     const ids = [ev.app_user_id, ...(ev.transferred_to || []), ev.original_app_user_id, ...(ev.aliases || [])].filter((x: string) => UUID.test(x || ""));
-    if (!ids.length) return json({ ok: true, skipped: "anonymous user" });
+    // bought before signing in (onboarding): RevenueCat moves it to the account on sign-in (TRANSFER), so it comes back then
+    if (!ids.length) {
+      console.log(JSON.stringify({ ev: "rc_anon", type: ev.type, product: ev.product_id, store: ev.store, period: ev.period_type, price: ev.price_in_purchased_currency, cur: ev.currency, env: ev.environment, id: String(ev.app_user_id || "").slice(-8) }));
+      return json({ ok: true, skipped: "anonymous user" });
+    }
+    // the account was deleted: nothing to store, and a 500 would only make RevenueCat retry for days
+    const { data: au } = await sb.auth.admin.getUserById(ids[0]);
+    if (!au?.user) return json({ ok: true, skipped: "deleted user" });
     try {
       return json({ ok: true, ...(await syncUser(sb, ids[0])) });
     } catch (e) { console.error("webhook", e); return json({ error: String(e) }, 500); } // 500 → RevenueCat retries
