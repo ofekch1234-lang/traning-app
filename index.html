@@ -3896,7 +3896,7 @@ function onbReady(st){ const a=ONB.a;
 /* ---------- 2026-11-19: the Imunit-style opening. New iPhone signups have no free tier and no free week:
    a projection, the plan, the "no surprises" reminder (the notification ask), then the store paywall with the store's own free trial. ---------- */
 /* NOCARD: 7 days free with no card and no store trial; prices shown up front, the paywall comes after the free week */
-const NOCARD=true, NC_DAYS=7;
+const NOCARD=false, NC_DAYS=7; /* 2026-11-29: back to the store's 7-day free trial at signup (the model that ran in 1.0.6 / 1.0.8) */
 const onbHardOS=()=>IS_NATIVE&&!!RC_KEYS[NATIVE_OS]&&!NOCARD;
 const isPlay=()=>IS_NATIVE&&NATIVE_OS==='android';
 const onbPend=()=>IS_NATIVE&&!!ONB&&!ONB.redo&&ONB_STEPS[ONB.s]==='save'&&!ONB.applied;
@@ -3962,9 +3962,11 @@ function ncNotifInner(step){
         ${N(ncNtAt(),tt('נשארו יומיים לפרימיום במתנה'),tt('3 אימונים ו-12 ארוחות. עד סוף הפרימיום במתנה: חודש ראשון ב-₪9.90 במקום ₪39.90.'))}</div>
       <div style="flex:1"></div>
       <div class="ob-foot"><button class="ob-cta" data-act="${step?'onb-next':'onb-trialok'}">${OBI.bell}${tt('להפעיל התראות')}</button><div class="ob-note">${tt('אפשר לשנות בכל רגע בהגדרות.')}</div></div>`; }
-function onbTrialInner(step){ if(NOCARD)return ncNotifInner(step); const d=onbAnyTrial()||7, end=new Date(Date.now()+(d-2)*864e5), nm=esc(firstName()||ONB.a?.name||'');
+/* when the server's trial reminder really arrives (store_trial_events, daily 15:05 UTC, 30-54 h before the trial ends) */
+function onbRemAt(d){ const exp=Date.now()+d*864e5, from=exp-54*36e5, m=new Date(from); m.setUTCHours(15,5,0,0); if(+m<from)m.setUTCDate(m.getUTCDate()+1); return m; }
+function onbTrialInner(step){ if(NOCARD)return ncNotifInner(step); const d=onbAnyTrial()||7, end=onbRemAt(d), nm=esc(firstName()||ONB.a?.name||'');
   return `${step?onbTop():''}<div class="ob-pad" style="padding-top:${step?'12px':'calc(40px + env(safe-area-inset-top))'}"><h1 class="ob-h2">${tt('בלי הפתעות בחיוב.')}</h1><p class="ob-sub" style="text-align:start;margin:10px 0 0">${OG('לפני שהניסיון נגמר נשלח לך תזכורת, כדי שתחליט בנחת אם להמשיך.','לפני שהניסיון נגמר נשלח לך תזכורת, כדי שתחליטי בנחת אם להמשיך.')}</p></div>
-      <div class="ob-lock tr"><div class="dy">${end.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'})}</div><div class="tm" dir="ltr">${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div>
+      <div class="ob-lock tr"><div class="dy">${end.toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'})}</div><div class="tm" dir="ltr">${end.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div>
         <div class="nt"><img src="icon-192.png" alt=""><span><small>NextRep · ${tt('עכשיו')}</small><em>${nm?`<span data-notr>${nm}</span>, `:''}${tt('תקופת הניסיון שלך מסתיימת בעוד יומיים. עדיין אפשר לבטל לפני החיוב.')}</em></span></div></div>
       <div style="flex:1"></div>
       <div class="ob-foot"><button class="ob-cta" data-act="${step?'onb-next':'onb-trialok'}">${OBI.bell}${tt('הפעלת תזכורת')}</button><div class="ob-note">${tt('אפשר לכבות בכל זמן בהגדרות.')}</div></div>`; }
