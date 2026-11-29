@@ -55,9 +55,9 @@
     document.querySelectorAll('link[rel="icon"]').forEach(function(fi){ fi.setAttribute('href','icon-f-192.png?v=2'); fi.setAttribute('type','image/png'); }); }
   var th=null; try{ th=localStorage.getItem('nr-theme'); }catch(e){}
   if(th==='light'||(th==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)){ h.setAttribute('data-theme','light'); var tc0=document.querySelector('meta[name="theme-color"]'); if(tc0)tc0.setAttribute('content','#F5F5F3'); }
-  if(L==='he'&&g==='f')document.write('<script src="i18n/he-f.js?v=03350afc"><\/script>');
-  if(L!=='he')document.write('<script src="i18n/'+L+'.js?v=03350afc"><\/script>');
-  if(L==='ar'&&g==='f')document.write('<script src="i18n/ar-f.js?v=03350afc"><\/script>');
+  if(L==='he'&&g==='f')document.write('<script src="i18n/he-f.js?v=713b2192"><\/script>');
+  if(L!=='he')document.write('<script src="i18n/'+L+'.js?v=713b2192"><\/script>');
+  if(L==='ar'&&g==='f')document.write('<script src="i18n/ar-f.js?v=713b2192"><\/script>');
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Karantina:wght@400;700&family=Inter+Tight:wght@800&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
@@ -1118,7 +1118,6 @@ html[dir=ltr] .ob-back svg{transform:scaleX(-1)}
 .ob-list{gap:10px}.ob-list.tight{display:flex;flex-direction:column;gap:8px}
 .ob-pad{padding:28px 24px 0}
 .ob-foot{padding:14px 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;position:relative}
-.ob-buy{display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin:10px 0 2px;border-radius:16px;background:transparent;border:1.5px solid var(--accent);color:var(--accent);font-weight:800;font-size:16px;font-family:inherit}.ob-buy:disabled{opacity:.6}
 .ob-cta{display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border-radius:18px;background:var(--accent);color:#0A0B0A;font-weight:800;font-size:18px;border:0;width:100%;transition:opacity .2s,transform .1s}
 .ob-cta:active{transform:scale(.98)}.ob-cta:disabled{opacity:.35}
 .ob-ghost{height:48px;background:none;border:0;color:#A3ADA6;font-size:16px;font-weight:500}
@@ -1333,6 +1332,7 @@ html[dir=ltr] .ob-bub{border-radius:22px 22px 22px 6px}
 .nc-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
 .nc-pl{position:relative;border:1.5px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 12px 12px;text-align:center;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:2px}
 .nc-pl.on{border-color:var(--accent);background:rgba(204,255,0,.06)}
+.nc-ofr{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:1.5px solid var(--accent);background:rgba(204,255,0,.06);border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:15px}.nc-ofr em{font-style:normal;color:var(--gold);font-weight:800;font-size:12px}.nc-ofr b{color:var(--accent);font-size:17px}.nc-ofr s{color:#A3ADA6}
 button.nc-pl{font:inherit;color:inherit;cursor:pointer}.nc-pl>span s{font-size:14px;font-weight:600;color:#A3ADA6}
 .nc-plans .nc-pl em{position:absolute;color:#0B0D0C!important;top:-10px;inset-inline-start:50%;transform:translateX(50%);background:var(--accent);color:#0B0D0C;font-style:normal;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
 .nc-pl b{font-size:14px;color:#E8EDE9}.nc-pl>span{font-size:22px;font-weight:800;color:#fff}.nc-pl small{font-size:11.5px;color:#A3ADA6}
@@ -4025,25 +4025,23 @@ function ncRecapLine(){ const r=S.recap||{}, w=+r.workouts||0, m=+r.meals||0;
    Tapping a plan buys it; the big button starts the free premium days. Without the store (web, still loading) they're shown, not bought. */
 function ncPlansHTML(p){ const P=RC.pkgs||[], m=P.find(rcIsMonthly), y=P.find(rcIsAnnual), om=offerPk()||(offerWin()?.pre&&RC.offer?m:null);
   const i=om&&om.product.introPrice&&+om.product.introPrice.price>0&&!rcNoIntro(om.product)?om.product.introPrice:null;
-  /* a tap only picks a plan; buying is a separate, clearly priced button under the plans (no purchase by accident) */
-  const pick=(om&&NC_PICK===om.identifier)||(y&&NC_PICK===y.identifier)||(m&&NC_PICK===m.identifier)?NC_PICK:null;
-  const tag=(pk,cls,inner)=>{ const c=pick?(pk&&pk.identifier===pick?'on':''):cls; return pk&&!RC.busy?`<button class="nc-pl ${c}" data-act="rc-pick" data-id="${esc(pk.identifier)}" aria-pressed="${pk.identifier===pick}">${inner}</button>`:`<div class="nc-pl ${c}">${inner}</div>`; };
+  const tag=(pk,cls,inner)=>pk&&!RC.busy?`<button class="nc-pl ${cls}" data-act="rc-buy" data-id="${esc(pk.identifier)}">${inner}</button>`:`<div class="nc-pl ${cls}">${inner}</div>`;
   const mi=i?`<em>${tt('הטבת הצטרפות')}</em><b>${tt('חודשי')}</b><span class="num" dir="ltr"><s>${p.m}</s> ${esc(i.priceString||rcMoney(i.price,om.product.currencyCode))}</span><small>${tt('לחודש הראשון, ואז {0}').replace('{0}',`<span class="num" dir="ltr">${p.m}</span>`)}</small>`
     :`<b>${tt('חודשי')}</b><span class="num" dir="ltr">${p.m}</span><small>${tt('ביטול בכל רגע')}</small>`;
   const yi=`${i?'':`<em>${tt('הכי משתלם')}</em>`}<b>${tt('שנתי')}</b><span class="num" dir="ltr">${p.y}</span><small>${tt('{0} לחודש').replace('{0}',`<span class="num" dir="ltr">${p.ym}</span>`)}${p.save>0?` · ${tt('חוסך {0}%').replace('{0}',p.save)}`:''}</small>`;
   return `<div class="nc-lbl">${i?tt('רוצה להמשיך עם פרימיום? הטבה עד סוף 7 הימים:'):tt('רוצה להמשיך עם פרימיום אחרי השבוע?')}</div>
-    <div class="nc-plans">${i?tag(om,'on',mi)+tag(y,'',yi):tag(y,'on',yi)+tag(m,'',mi)}</div>${pick?ncBuyHTML(P.find(x=>x.identifier===pick),i&&om&&pick===om.identifier?i:null):''}`; }
-let NC_PICK=null;
-function ncBuyHTML(pk,intro){ if(!pk)return '';
-  const pr=pk.product.priceString||rcMoney(pk.product.price,pk.product.currencyCode);
-  const lbl=intro?tt('להצטרף ב-{0} לחודש הראשון').replace('{0}',esc(intro.priceString||rcMoney(intro.price,pk.product.currencyCode)))
-    :rcIsAnnual(pk)?tt('להצטרף ב-{0} לשנה').replace('{0}',esc(pr)):tt('להצטרף ב-{0} לחודש').replace('{0}',esc(pr));
-  return `<button class="ob-buy" data-act="rc-buy" data-id="${esc(pk.identifier)}" ${RC.busy?'disabled':''}>${RC.busy?tt('רגע…'):lbl}</button>`; }
+    <div class="nc-plans">${i?tag(om,'on',mi)+tag(y,'',yi):tag(y,'on',yi)+tag(m,'',mi)}</div>`; }
 /* store purchase is on this screen, so the renewal terms and the links sit under it */
 function ncLegalHTML(){ if(!IS_NATIVE||!(RC.pkgs||[]).length)return '';
   const om=offerPk()||(offerWin()?.pre&&RC.offer?(RC.pkgs||[]).find(rcIsMonthly):null), i=om?.product?.introPrice, p=ncPrices();
   const off=i&&+i.price>0&&!rcNoIntro(om.product)?tt('{0} לחודש הראשון, אחר כך {1} לחודש. ').replace('{0}',esc(i.priceString)).replace('{1}',p.m)+tt('קונים בתוך ימי המתנה? הימים שנשארו נוספים למנוי. '):'';
   return `<div class="ob-legal">${off}${isPlay()?tt('המנוי מתחדש אוטומטית ומחויב בחשבון Google Play שלך, אלא אם מבטלים לפני סוף התקופה.'):tt('המנוי מתחדש אוטומטית ומחויב בחשבון ה-App Store, אלא אם מבטלים לפחות 24 שעות לפני סוף התקופה.')} <a href="terms.html" target="_blank">${tt('תקנון')}</a> · <a href="privacy.html" target="_blank">${tt('פרטיות')}</a> · <button class="linkbtn" data-act="rc-restore">${tt('שחזור רכישות')}</button></div>`; }
+/* 2026-11-29: nothing is bought on this screen (no purchase by accident). It only tells about the join offer,
+   which is bought inside the app during the 7 days (banner, paywall with the countdown). No free plan after the week. */
+function ncOfferNote(p){ if(!offerWin())return '';
+  const m=(RC.pkgs||[]).find(rcIsMonthly), i=RC.offer&&m?.product?.introPrice&&+m.product.introPrice.price>0?m.product.introPrice:null;
+  const pi=esc(i?.priceString||'₪9.90'), pf=i?p.m:'₪39.90';
+  return `<div class="nc-ofr"><em>${tt('הטבת הצטרפות')}</em><span>${tt('חודש ראשון ב-{0} במקום {1}, בתוקף עד סוף 7 הימים').replace('{0}',`<b class="num" dir="ltr">${pi}</b>`).replace('{1}',`<s class="num" dir="ltr">${pf}</s>`)}</span></div>`; }
 function onbOfferHTML(inner){
   const a=ONB.a||{}, nm=esc(firstName()||a.name||''), p=ncPrices();
   const blk=(a.blk||S.settings?.onb?.blk||[]).filter(k=>ONB_BLK[k]).slice(0,1);
@@ -4059,9 +4057,9 @@ function onbOfferHTML(inner){
     <div class="nc2-ben">${ben.map(([ic,t])=>`<div><span class="nc2-ic" aria-hidden="true">${ic}</span><span>${t}</span></div>`).join('')}</div>
     <div style="flex:1"></div>
     <div class="ob-foot pay-foot nc2-foot">
-      ${ncPlansHTML(p)}
+      ${ncOfferNote(p)}
       <button class="ob-cta" data-act="onb-next">${tt('להתחיל 7 ימי פרימיום במתנה')}</button>
-      <div class="ob-note">${tt('אחרי השבוע ממשיכים בחינם, וכל מה שבנית נשמר.')}</div>${ncLegalHTML()}</div></div>`;
+      <div class="ob-note">${tt('בלי כרטיס אשראי. אחרי 7 הימים בוחרים מסלול כדי להמשיך.')}</div></div></div>`;
   return inner?H:`<div id="onb" class="obs-pay">${H}</div>`;
 }
 /* end=true: the free week is over (day 8): same store paywall, with what they did this week on top */
@@ -11798,8 +11796,6 @@ async function refClaim(btn){
 function rcAct(act,b){
   const P=capP('Purchases');
   switch(act){
-    case 'rc-pick': { const id=b.dataset.id; NC_PICK=NC_PICK===id?null:id; logEv('nc_pick',{pkg:id,on:!!NC_PICK});
-      if(!S.user&&ONB&&ONB_STEPS[ONB.s]==='pay')onbPaint(); else rcPaint(); return true; }
     case 'rc-buy': { const pk=RC.pkgs?.find(p=>p.identifier===b.dataset.id); if(!pk||RC.busy||!P)return true;
       RC.busy=true; rcPaint(); logEv('store_buy',{pkg:pk.identifier});
       P.purchasePackage({aPackage:pk}).then(r=>{ try{ logEv('store_buy_ok',{pkg:pk.identifier}); }catch(_){} rcDone(r?.customerInfo); }).catch(e=>{ const c=!!e?.userCancelled||/cancel/i.test(String(e?.message||e)); try{ logEv(c?'store_buy_cancel':'store_buy_fail',{pkg:pk.identifier,code:String(e?.code||''),m:String(e?.message||e).slice(0,160)}); }catch(_){} if(!c)toast('הרכישה לא הושלמה, נסה שוב'); })
@@ -11841,7 +11837,7 @@ function vPaywall(full){
   const body=`
     ${lastChance()?lastChanceHTML(lastChance(),full):`${full?`<div class="pw-kobi"><img src="img/kobi-${S.recap&&(S.recap.workouts||S.recap.meals)?'cheer':'happy'}.svg" alt=""><div class="pw-bub">${paid?'מתגעגע אליך כבר. בוא נמשיך מאיפה שעצרנו 💪':'אל תעצור עכשיו, אני כבר מכיר אותך 💪'}</div></div>${recapHTML()}`:''}
     <div class="pw-h"><h2>${full==='last'?tt('היום האחרון לפרימיום במתנה'):full?(paid?'המנוי שלך הסתיים':S.plan?.lock?'שבוע הניסיון הסתיים':'הפרימיום הסתיים'):`<span class="pw-t">${PWI.star}${S.plan?.premium?tt('הפרימיום שלך'):`NextRep ${tt('פרימיום')}`}</span>`}</h2>${full?'':'<button class="pw-x" data-act="sheet-close" aria-label="סגור">✕</button>'}</div>
-    ${full==='last'?`<div class="muted small">${tt('ההטבה של חודש ראשון ב-{0} בתוקף עד סוף הפרימיום במתנה. בלי מנוי, ממשיכים במסלול החינמי וכל מה שבנית נשמר.').replace('{0}',`<span class="num">${esc(offerPk()?.product?.introPrice?.priceString||'₪9.90')}</span>`)}</div>`:full==='end'?`<div class="muted small">${tt('ממשיכים בחינם, וכל האימונים, השקילות והארוחות שלך שמורים. רוצה את המאמן, מקס והתפריט? בוחרים מסלול.')}</div>`:full?'<div class="muted small">כל האימונים, השקילות והארוחות שלך שמורים ומחכים לך. בוחרים מסלול, והכל נפתח מיד.</div>':''}`}
+    ${full==='last'?`<div class="muted small">${tt(S.plan?.free_tier?'ההטבה של חודש ראשון ב-{0} בתוקף עד סוף הפרימיום במתנה. בלי מנוי, ממשיכים במסלול החינמי וכל מה שבנית נשמר.':'ההטבה של חודש ראשון ב-{0} בתוקף עד סוף הפרימיום במתנה. אחרי זה ממשיכים עם מנוי במחיר הרגיל, וכל מה שבנית נשמר.').replace('{0}',`<span class="num">${esc(offerPk()?.product?.introPrice?.priceString||'₪9.90')}</span>`)}</div>`:full==='end'?`<div class="muted small">${tt('ממשיכים בחינם, וכל האימונים, השקילות והארוחות שלך שמורים. רוצה את המאמן, מקס והתפריט? בוחרים מסלול.')}</div>`:full?'<div class="muted small">כל האימונים, השקילות והארוחות שלך שמורים ומחכים לך. בוחרים מסלול, והכל נפתח מיד.</div>':''}`}
     ${!full&&storeOn?`<div class="small" style="background:var(--surface2);border-radius:10px;padding:8px 10px">⭐ ${S.plan.store_renews?'המנוי שלך פעיל ומתחדש ב-':'המנוי שלך פעיל עד '}<b class="num">${pwDate(S.plan.store_until)}</b>.${S.plan.store_renews?'':' החידוש האוטומטי כבוי.'} שינוי מסלול וביטול דרך "ניהול המנוי" למטה.</div>`
       :!full&&S.plan?.days_left>0?`<div class="small" style="background:var(--surface2);border-radius:10px;padding:8px 10px">⭐ הפרימיום שלך פתוח עד <b class="num">${pwDate(S.plan.until)}</b>. ${IS_NATIVE?(offerPk()&&offerWin()?.keep?'':'מנוי מהחנות מתחיל מיום הרכישה ומתחדש אוטומטית.'):'חבילה שתרכוש עכשיו מתווספת לסוף התקופה, לא מתחילה מאפס.'}</div>`:''}
     <div class="pw-prem"><div class="pw-ph">${tt('מה מקבלים בפרימיום')}</div>
@@ -11893,7 +11889,7 @@ function lastDaySheet(){ const w=offerWin(); if(!w||w.pre||!w.last||w.end-Date.n
   sb.rpc('trial_recap').then(({data})=>{ if(data)S.recap=data; show(); },show); }
 function planBanner(){
   const p=S.plan; if(offerWin())return ''; if(!p||p.admin||!p.billing||!p.premium||p.days_left==null||p.days_left>(p.paid&&!p.gift?5:2))return '';
-  return `<button class="planbanner" data-act="plans-open"><span style="font-size:22px">⏳</span><span style="flex:1"><b>${p.days_left<=1?'היום היום האחרון לפרימיום':`נשארו ${p.days_left} ימים לפרימיום`}</b><span class="small muted" style="display:block">אחרי זה ממשיכים בחינם. רוצה להמשיך עם ניתוח AI בכל ארוחה ומקס?</span></span><span style="color:var(--accent);font-weight:700">הארכה</span></button>`;
+  return `<button class="planbanner" data-act="plans-open"><span style="font-size:22px">⏳</span><span style="flex:1"><b>${p.days_left<=1?'היום היום האחרון לפרימיום':`נשארו ${p.days_left} ימים לפרימיום`}</b><span class="small muted" style="display:block">${S.plan?.free_tier?'אחרי זה ממשיכים בחינם. רוצה להמשיך עם ניתוח AI בכל ארוחה ומקס?':'כדי להמשיך אחרי זה בוחרים מסלול.'}</span></span><span style="color:var(--accent);font-weight:700">הארכה</span></button>`;
 }
 /* --- QR + share --- */
 function loadQR(){ return window.qrcode?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);}); }
