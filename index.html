@@ -1355,7 +1355,9 @@ button.nc-pl{font:inherit;color:inherit;cursor:pointer}.nc-pl>span s{font-size:1
 .obs-welcome .ob-hero,.obs-welcome .ob-glow{display:none}.obs-welcome .ob-mid{justify-content:flex-end;padding-bottom:4px}
 .obs-welcome .ob-hd::before{content:'';position:absolute;inset:0 0 -40px;background:linear-gradient(rgba(10,11,10,.7),transparent);z-index:-1}
 .obs-pay .pay-hero>img.pay-bg{position:absolute;width:100%;height:100%}.obs-pay .pay-hero{min-height:200px;justify-content:flex-end;overflow:hidden}.obs-pay .pay-bg{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;object-position:center 35%;-webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
-.obs-pay .ob-top{position:relative;z-index:2}.obs-pay .ob-top+.pay-hero{margin-top:-66px;padding-top:0}
+.obs-pay .ob-top{position:relative;z-index:2}
+.pay-later{position:absolute;z-index:3;top:calc(14px + env(safe-area-inset-top));inset-inline-end:16px;background:rgba(0,0,0,.45);color:#E6EBE6;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:600}
+.lockbar.pv{border-color:var(--accent);background:rgba(204,255,0,.05)}.obs-pay .ob-top+.pay-hero{margin-top:-66px;padding-top:0}
 .ob-gg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ob-gc{position:relative;aspect-ratio:4/5;border-radius:22px;overflow:hidden;border:2px solid #232825;background:#141715;padding:0;color:#F2F5F2;text-align:start;font:inherit}
 .ob-gc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.8;transition:opacity .15s,transform .3s}
@@ -3746,8 +3748,9 @@ function render_(){
   for(const b of document.querySelectorAll('#tabs button'))b.classList.toggle('on',b.dataset.tab===S.tab);
   requestAnimationFrame(tbPill);
   { const inApp=S.mode==='app'; $('#hdr-groups').hidden=!inApp; $('#hdr-me').hidden=!inApp; repiHdr(inApp); const ini=$('#hdr-ini'); if(ini)ini.textContent=(firstName()||S.user?.email||'?').trim().charAt(0).toUpperCase(); document.body.classList.toggle('active-w',inApp&&S.tab==='train'&&!!S.active); }
-  if(S.locked&&S.mode==='app'&&S.tab!=='track'){ S.tab='track'; S.trackView='history'; }
-  $('#tabs').hidden=S.mode!=='app'||!!S.locked;
+  /* preview (never started the trial): all tabs can be looked at; a paid user whose access ended sees only the history */
+  if(S.locked&&S.mode==='app'&&S.tab!=='track'&&!isPreview()){ S.tab='track'; S.trackView='history'; }
+  $('#tabs').hidden=S.mode!=='app'||(!!S.locked&&!isPreview());
   document.body.classList.toggle('locked',!!S.locked&&S.mode==='app');
   const v=$('#view');
   const vk=S.mode+'|'+S.tab+(S.tab==='food'&&S.menuOpen?'|menu':''), moved=vk!==render_._k; render_._k=vk;
@@ -3769,6 +3772,7 @@ function render_(){
   else if(S.tab==='social')v.innerHTML=vSocial();
   else if(S.tab==='me')v.innerHTML=vMe();
   else v.innerHTML=(S.locked?lockBar():'')+vTrack();
+  if(isPreview()&&S.tab!=='home'&&S.tab!=='track'&&!v.querySelector('.lockbar'))v.insertAdjacentHTML('afterbegin',lockBar());
   if(moved){ const pt=render_._t, i0=TAB_ORD.indexOf(pt), i1=TAB_ORD.indexOf(S.tab), rtl=getComputedStyle(document.documentElement).direction==='rtl';
     v.classList.remove('anim','tab-l','tab-r'); void v.offsetWidth;
     if(pt&&pt!==S.tab&&i0>=0&&i1>=0)v.classList.add((i1>i0)===rtl?'tab-l':'tab-r');
@@ -4082,7 +4086,7 @@ function onbPayHTML(inner,end){ if(NOCARD&&!end)return onbOfferHTML(inner);
       <button class="nc-pl ${ann?'':'on'}" role="radio" aria-checked="${!ann}" data-act="onb-pp" data-v="m"><b>${tt('חודשי')}</b><span class="num" dir="ltr">${mo(m)}</span><small>${tt('לחודש')}</small></button></div>`;
   const price=!pk?`<div class="pay-p">${RC.err?`${tt('לא הצלחנו לטעון את המסלולים.')} <button class="linkbtn" data-act="rc-reload">${tt('נסה שוב')}</button>`:tt('טוען מסלולים…')}</div>`
     :`<div class="pay-p">${d?`<b>${tt('{0} ימי ניסיון חינם').replace('{0}',d)}</b>, ${tt('ואז')} `:''}<span class="num" dir="ltr">${pr}</span> ${ann?tt('לשנה'):tt('לחודש')}</div>`;
-  const H=`<div class="pay-hero"><img class="pay-bg" src="img/pay.jpg" alt="" aria-hidden="true"><div class="ob-brand"><img src="icon-192.png" alt=""><span dir="ltr">Next<b>Rep</b></span></div></div>
+  const H=`<div class="pay-hero"><img class="pay-bg" src="img/pay.jpg" alt="" aria-hidden="true">${!end?`<button class="pay-later" data-act="onb-paylater">${tt('לא עכשיו')}</button>`:''}<div class="ob-brand"><img src="icon-192.png" alt=""><span dir="ltr">Next<b>Rep</b></span></div></div>
     <div class="ob-pad" style="padding-top:6px"><h1 class="ob-h2" style="text-align:center">${end?`${tt('השבוע החינמי הסתיים')}<br><span class="acc">${tt('ממשיכים מאיפה שעצרת')}</span>`:`${nm?`<span data-notr>${nm}</span>, `:''}${tt('התוכנית שלך מוכנה')}<br><span class="acc">${tt('ומקס מחכה לך')}</span>`}</h1>${end?`<p class="ob-sub" style="text-align:center;margin:8px auto 0">${ncRecapLine()}</p>`:''}</div>
     <div class="pay-ben">${ben.map(([t,s])=>`<div><i>${ONB_CHK}</i><span><b>${t}</b><small>${s}</small></span></div>`).join('')}</div>
     <div style="flex:1"></div>
@@ -5408,7 +5412,7 @@ function hlForYou(){ const L=[];
   try{ if(!TOUR.on&&notifCan()&&!notifSnoozed())L.push(`<div class="card r20 list"><button class="li" data-act="notif-on" data-ctx="home">${ICON.bell}<span class="lt"><b>${tt('הפעל התראות')}</b><small>${tt('סוף המנוחה, ימי אימון והודעות ממקס')}</small></span>${ICON.chev}</button></div>`); }catch(_){}
   L.push(hlShareHTML());
   return `<div class="hl-more">${L.join('')}</div>`; }
-function hlHead(){ return `${planBanner()}<div class="greet-wrap hl-greet"><div class="small muted">${new Date().toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'})}</div><div class="greet">${greet()}${firstName()?`, ${esc(firstName())}`:''}</div></div>${offerCard()}${hqCardHTML()}${dbreakHTML()}${morningAfterHTML()}`; }
+function hlHead(){ return `${S.locked?lockBar():''}${planBanner()}<div class="greet-wrap hl-greet"><div class="small muted">${new Date().toLocaleDateString(LOC,{weekday:'long',day:'numeric',month:'long'})}</div><div class="greet">${greet()}${firstName()?`, ${esc(firstName())}`:''}</div></div>${offerCard()}${hqCardHTML()}${dbreakHTML()}${morningAfterHTML()}`; }
 function hlWork(D){ return S.active?liveHomeCard():(!S.workouts.length?`<div class="hfirst"><img src="img/home-first.jpg" alt="" loading="lazy"><span><b>${tt('האימון הראשון שלך מחכה')}</b><small>${tt('הכל מוכן: התרגילים, הסטים והמשקלים. רק להתחיל.')}</small></span></div>`:'')+(D.nw?nextCardHTML(D.nw):`<div class="hcard"><div class="lbl"><span>${tt('האימון הראשון שלך')}</span></div><div class="nm">${tt('בוא נבנה לך תוכנית')}</div><button class="go" data-act="pb-open">${tt('בנה לי תוכנית')}</button></div>`); }
 /* people who only log food: no workout in 14 days, and they came for food or keep logging meals. Their Today leads with nutrition */
 function foodUser(){ if(S.active)return false; const c=Date.now()-14*864e5;
@@ -11832,7 +11836,10 @@ function recapHTML(){
 }
 const pwDate=d=>new Date(d).toLocaleDateString(LOC,{day:'numeric',month:'numeric',year:'numeric'});
 /* after the trial (lock model): the app is closed, but history and progress stay viewable */
-function lockBar(){ return `<div class="card r20 lockbar"><span>🔒</span><span style="flex:1"><b>${tt('מצב צפייה בלבד')}</b><small>${tt('האימונים והנתונים שלך שמורים. בוחרים מסלול, והכל נפתח מיד.')}</small></span><button class="btn primary" data-act="lock-pay">${tt('לבחירת מסלול')}</button></div>`; }
+/* preview: signed up, didn't start the trial. Everything is visible, nothing runs; any action opens the plans */
+const isPreview=()=>!!(S.locked&&S.plan&&!S.plan.trial_until&&!S.plan.store_until&&!S.plan.access_until&&!S.plan.paid);
+function lockBar(){ if(isPreview())return `<div class="card r20 lockbar pv"><span>👀</span><span style="flex:1"><b>${tt('תצוגה מקדימה')}</b><small>${tt('התוכנית שלך מוכנה. מתחילים 7 ימים חינם כדי להשתמש בה.')}</small></span><button class="btn primary" data-act="lock-pay">${tt('להתחיל')}</button></div>`;
+  return `<div class="card r20 lockbar"><span>🔒</span><span style="flex:1"><b>${tt('מצב צפייה בלבד')}</b><small>${tt('האימונים והנתונים שלך שמורים. בוחרים מסלול, והכל נפתח מיד.')}</small></span><button class="btn primary" data-act="lock-pay">${tt('לבחירת מסלול')}</button></div>`; }
 const LOCK_OK=/^(track-view|metric|wrap-|vol-open|sheet-close|pr-all|photo-view|hist-(open|ex|month)|body-tog|badges-open|badge-|lock-|plan|access-logout|contact-|share-w|info|ex-demo|demo)/;
 const PWI={star:`<svg class="pw-star" viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.6 6.3 6.8.5-5.2 4.4 1.6 6.6L12 16.8l-5.8 3.5 1.6-6.6-5.2-4.4 6.8-.5z"/></svg>`,up: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>`, menu: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v7a2 2 0 0 0 2 2v9M5 3v5M9 3v5"/><path d="M18 21V3c-2.2.8-3.5 3-3.5 6.5V14H18"/></svg>`, ai: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.3"/><path d="M19 2.5v3M17.5 4h3"/></svg>`, chat: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg>`, ok: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`};
 function vPaywall(full){
@@ -13409,7 +13416,7 @@ function handleAct(b,ev){
   if(VO&&act!=='vo-stop'&&act!=='vo-cancel'){ voStop(true).then(()=>{ try{ handleAct(b,ev); }catch(err){ console.error(err); } }); return; }
   if(act==='lock-view'){ enterApp._ro=true; S.trackView='history'; S.tab='track'; enterApp(S.user); return; }
   if(act==='lock-pay'){ S.mode='paywall'; render(); window.scrollTo(0,0); return; }
-  if(S.locked&&S.mode==='app'&&!LOCK_OK.test(act)){ toast(tt('מצב צפייה בלבד. בוחרים מסלול, והכל נפתח מיד.')); return; }
+  if(S.locked&&S.mode==='app'&&!LOCK_OK.test(act)){ if(isPreview()){ logEv('preview_tap',{act}); openSheet(vPaywall()); return; } toast(tt('מצב צפייה בלבד. בוחרים מסלול, והכל נפתח מיד.')); return; }
   if(act==='info'){ ev.stopPropagation(); showInfo(b); return; }
   if(act.startsWith('soc-')&&socAct(act,b))return;
   if(act.startsWith('rc-')&&rcAct(act,b))return;
