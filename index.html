@@ -55,9 +55,9 @@
     document.querySelectorAll('link[rel="icon"]').forEach(function(fi){ fi.setAttribute('href','icon-f-192.png?v=2'); fi.setAttribute('type','image/png'); }); }
   var th=null; try{ th=localStorage.getItem('nr-theme'); }catch(e){}
   if(th==='light'||(th==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)){ h.setAttribute('data-theme','light'); var tc0=document.querySelector('meta[name="theme-color"]'); if(tc0)tc0.setAttribute('content','#F5F5F3'); }
-  if(L==='he'&&g==='f')document.write('<script src="i18n/he-f.js?v=a9aa9b98"><\/script>');
-  if(L!=='he')document.write('<script src="i18n/'+L+'.js?v=a9aa9b98"><\/script>');
-  if(L==='ar'&&g==='f')document.write('<script src="i18n/ar-f.js?v=a9aa9b98"><\/script>');
+  if(L==='he'&&g==='f')document.write('<script src="i18n/he-f.js?v=03350afc"><\/script>');
+  if(L!=='he')document.write('<script src="i18n/'+L+'.js?v=03350afc"><\/script>');
+  if(L==='ar'&&g==='f')document.write('<script src="i18n/ar-f.js?v=03350afc"><\/script>');
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Karantina:wght@400;700&family=Inter+Tight:wght@800&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
@@ -1118,6 +1118,7 @@ html[dir=ltr] .ob-back svg{transform:scaleX(-1)}
 .ob-list{gap:10px}.ob-list.tight{display:flex;flex-direction:column;gap:8px}
 .ob-pad{padding:28px 24px 0}
 .ob-foot{padding:14px 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;position:relative}
+.ob-buy{display:flex;align-items:center;justify-content:center;width:100%;height:50px;margin:10px 0 2px;border-radius:16px;background:transparent;border:1.5px solid var(--accent);color:var(--accent);font-weight:800;font-size:16px;font-family:inherit}.ob-buy:disabled{opacity:.6}
 .ob-cta{display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border-radius:18px;background:var(--accent);color:#0A0B0A;font-weight:800;font-size:18px;border:0;width:100%;transition:opacity .2s,transform .1s}
 .ob-cta:active{transform:scale(.98)}.ob-cta:disabled{opacity:.35}
 .ob-ghost{height:48px;background:none;border:0;color:#A3ADA6;font-size:16px;font-weight:500}
@@ -4024,12 +4025,20 @@ function ncRecapLine(){ const r=S.recap||{}, w=+r.workouts||0, m=+r.meals||0;
    Tapping a plan buys it; the big button starts the free premium days. Without the store (web, still loading) they're shown, not bought. */
 function ncPlansHTML(p){ const P=RC.pkgs||[], m=P.find(rcIsMonthly), y=P.find(rcIsAnnual), om=offerPk()||(offerWin()?.pre&&RC.offer?m:null);
   const i=om&&om.product.introPrice&&+om.product.introPrice.price>0&&!rcNoIntro(om.product)?om.product.introPrice:null;
-  const tag=(pk,cls,inner)=>pk&&!RC.busy?`<button class="nc-pl ${cls}" data-act="rc-buy" data-id="${esc(pk.identifier)}">${inner}</button>`:`<div class="nc-pl ${cls}">${inner}</div>`;
+  /* a tap only picks a plan; buying is a separate, clearly priced button under the plans (no purchase by accident) */
+  const pick=(om&&NC_PICK===om.identifier)||(y&&NC_PICK===y.identifier)||(m&&NC_PICK===m.identifier)?NC_PICK:null;
+  const tag=(pk,cls,inner)=>{ const c=pick?(pk&&pk.identifier===pick?'on':''):cls; return pk&&!RC.busy?`<button class="nc-pl ${c}" data-act="rc-pick" data-id="${esc(pk.identifier)}" aria-pressed="${pk.identifier===pick}">${inner}</button>`:`<div class="nc-pl ${c}">${inner}</div>`; };
   const mi=i?`<em>${tt('הטבת הצטרפות')}</em><b>${tt('חודשי')}</b><span class="num" dir="ltr"><s>${p.m}</s> ${esc(i.priceString||rcMoney(i.price,om.product.currencyCode))}</span><small>${tt('לחודש הראשון, ואז {0}').replace('{0}',`<span class="num" dir="ltr">${p.m}</span>`)}</small>`
     :`<b>${tt('חודשי')}</b><span class="num" dir="ltr">${p.m}</span><small>${tt('ביטול בכל רגע')}</small>`;
   const yi=`${i?'':`<em>${tt('הכי משתלם')}</em>`}<b>${tt('שנתי')}</b><span class="num" dir="ltr">${p.y}</span><small>${tt('{0} לחודש').replace('{0}',`<span class="num" dir="ltr">${p.ym}</span>`)}${p.save>0?` · ${tt('חוסך {0}%').replace('{0}',p.save)}`:''}</small>`;
   return `<div class="nc-lbl">${i?tt('רוצה להמשיך עם פרימיום? הטבה עד סוף 7 הימים:'):tt('רוצה להמשיך עם פרימיום אחרי השבוע?')}</div>
-    <div class="nc-plans">${i?tag(om,'on',mi)+tag(y,'',yi):tag(y,'on',yi)+tag(m,'',mi)}</div>`; }
+    <div class="nc-plans">${i?tag(om,'on',mi)+tag(y,'',yi):tag(y,'on',yi)+tag(m,'',mi)}</div>${pick?ncBuyHTML(P.find(x=>x.identifier===pick),i&&om&&pick===om.identifier?i:null):''}`; }
+let NC_PICK=null;
+function ncBuyHTML(pk,intro){ if(!pk)return '';
+  const pr=pk.product.priceString||rcMoney(pk.product.price,pk.product.currencyCode);
+  const lbl=intro?tt('להצטרף ב-{0} לחודש הראשון').replace('{0}',esc(intro.priceString||rcMoney(intro.price,pk.product.currencyCode)))
+    :rcIsAnnual(pk)?tt('להצטרף ב-{0} לשנה').replace('{0}',esc(pr)):tt('להצטרף ב-{0} לחודש').replace('{0}',esc(pr));
+  return `<button class="ob-buy" data-act="rc-buy" data-id="${esc(pk.identifier)}" ${RC.busy?'disabled':''}>${RC.busy?tt('רגע…'):lbl}</button>`; }
 /* store purchase is on this screen, so the renewal terms and the links sit under it */
 function ncLegalHTML(){ if(!IS_NATIVE||!(RC.pkgs||[]).length)return '';
   const om=offerPk()||(offerWin()?.pre&&RC.offer?(RC.pkgs||[]).find(rcIsMonthly):null), i=om?.product?.introPrice, p=ncPrices();
@@ -11789,6 +11798,8 @@ async function refClaim(btn){
 function rcAct(act,b){
   const P=capP('Purchases');
   switch(act){
+    case 'rc-pick': { const id=b.dataset.id; NC_PICK=NC_PICK===id?null:id; logEv('nc_pick',{pkg:id,on:!!NC_PICK});
+      if(!S.user&&ONB&&ONB_STEPS[ONB.s]==='pay')onbPaint(); else rcPaint(); return true; }
     case 'rc-buy': { const pk=RC.pkgs?.find(p=>p.identifier===b.dataset.id); if(!pk||RC.busy||!P)return true;
       RC.busy=true; rcPaint(); logEv('store_buy',{pkg:pk.identifier});
       P.purchasePackage({aPackage:pk}).then(r=>{ try{ logEv('store_buy_ok',{pkg:pk.identifier}); }catch(_){} rcDone(r?.customerInfo); }).catch(e=>{ const c=!!e?.userCancelled||/cancel/i.test(String(e?.message||e)); try{ logEv(c?'store_buy_cancel':'store_buy_fail',{pkg:pk.identifier,code:String(e?.code||''),m:String(e?.message||e).slice(0,160)}); }catch(_){} if(!c)toast('הרכישה לא הושלמה, נסה שוב'); })
