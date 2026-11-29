@@ -1332,6 +1332,7 @@ html[dir=ltr] .ob-bub{border-radius:22px 22px 22px 6px}
 .nc-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
 .nc-pl{position:relative;border:1.5px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 12px 12px;text-align:center;background:rgba(255,255,255,.03);display:flex;flex-direction:column;gap:2px}
 .nc-pl.on{border-color:var(--accent);background:rgba(204,255,0,.06)}
+button.nc-pl{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}.pay-cards{margin-bottom:10px}.pay-cards .nc-pl:not(.on){opacity:.8}
 .nc-ofr{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;border:1.5px solid var(--accent);background:rgba(204,255,0,.06);border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:15px}.nc-ofr em{font-style:normal;color:var(--gold);font-weight:800;font-size:12px}.nc-ofr b{color:var(--accent);font-size:17px}.nc-ofr s{color:#A3ADA6}
 button.nc-pl{font:inherit;color:inherit;cursor:pointer}.nc-pl>span s{font-size:14px;font-weight:600;color:#A3ADA6}
 .nc-plans .nc-pl em{position:absolute;color:#0B0D0C!important;top:-10px;inset-inline-start:50%;transform:translateX(50%);background:var(--accent);color:#0B0D0C;font-style:normal;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
@@ -4074,9 +4075,13 @@ function onbPayHTML(inner,end){ if(NOCARD&&!end)return onbOfferHTML(inner);
     [tt('משקל מדויק לכל סט'),tt('מקס זוכר כל סט ואומר כמה להרים בפעם הבאה')],
     [tt('תפריט אישי ו־217 מתכונים'),tt('לפי היעד והטעם שלך, בכמויות שלך')],
     [tt('ניתוח AI לכל ארוחה'),tt('מצלמים צלחת, והקלוריות נרשמות לבד')]].slice(0,3);
-  const tg=!y||!m?'':`<div class="pay-tg" role="tablist"><button class="${ann?'on':''}" data-act="onb-pp" data-v="y">${tt('שנתי')}${save>0?` <em>· ${tt('חוסך {0}%').replace('{0}',save)}</em>`:''}</button><button class="${ann?'':'on'}" data-act="onb-pp" data-v="m">${tt('חודשי')}</button></div>`;
+  /* two plan cards side by side (2026-11-29): a tap selects, the big button below starts the free trial */
+  const mo=x=>esc(x.product.priceString||rcMoney(x.product.price,x.product.currencyCode));
+  const tg=!y||!m?'':`<div class="nc-plans pay-cards" role="radiogroup">
+      <button class="nc-pl ${ann?'on':''}" role="radio" aria-checked="${ann}" data-act="onb-pp" data-v="y">${save>0?`<em>${tt('חוסך {0}%').replace('{0}',save)}</em>`:''}<b>${tt('שנתי')}</b><span class="num" dir="ltr">${mo(y)}</span><small>${tt('{0} לחודש').replace('{0}',`<span class="num" dir="ltr">${rcMoney(y.product.price/12,y.product.currencyCode)}</span>`)}</small></button>
+      <button class="nc-pl ${ann?'':'on'}" role="radio" aria-checked="${!ann}" data-act="onb-pp" data-v="m"><b>${tt('חודשי')}</b><span class="num" dir="ltr">${mo(m)}</span><small>${tt('לחודש')}</small></button></div>`;
   const price=!pk?`<div class="pay-p">${RC.err?`${tt('לא הצלחנו לטעון את המסלולים.')} <button class="linkbtn" data-act="rc-reload">${tt('נסה שוב')}</button>`:tt('טוען מסלולים…')}</div>`
-    :`<div class="pay-p">${d?`<b>${tt('{0} ימי ניסיון חינם').replace('{0}',d)}</b>, ${tt('ואז')} `:''}<span class="num">${pr}</span> ${ann?tt('לשנה'):tt('לחודש')}${ann?` <small>(<span class="num">${rcMoney(pk.product.price/12,pk.product.currencyCode)}</span> ${tt('לחודש')})</small>`:''}</div>`;
+    :`<div class="pay-p">${d?`<b>${tt('{0} ימי ניסיון חינם').replace('{0}',d)}</b>, ${tt('ואז')} `:''}<span class="num" dir="ltr">${pr}</span> ${ann?tt('לשנה'):tt('לחודש')}</div>`;
   const H=`<div class="pay-hero"><img class="pay-bg" src="img/pay.jpg" alt="" aria-hidden="true"><div class="ob-brand"><img src="icon-192.png" alt=""><span dir="ltr">Next<b>Rep</b></span></div></div>
     <div class="ob-pad" style="padding-top:6px"><h1 class="ob-h2" style="text-align:center">${end?`${tt('השבוע החינמי הסתיים')}<br><span class="acc">${tt('ממשיכים מאיפה שעצרת')}</span>`:`${nm?`<span data-notr>${nm}</span>, `:''}${tt('התוכנית שלך מוכנה')}<br><span class="acc">${tt('ומקס מחכה לך')}</span>`}</h1>${end?`<p class="ob-sub" style="text-align:center;margin:8px auto 0">${ncRecapLine()}</p>`:''}</div>
     <div class="pay-ben">${ben.map(([t,s])=>`<div><i>${ONB_CHK}</i><span><b>${t}</b><small>${s}</small></span></div>`).join('')}</div>
