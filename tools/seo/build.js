@@ -166,7 +166,7 @@ ${alts.map(([al,p])=>`<link rel="alternate" hreflang="${al}" href="${SITE}${p}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${SITE}/icon-512.png"><meta name="theme-color" content="#0A0B0A"><meta name="google-site-verification" content="DSzgalUkvNBmbAsodxTRFc0sHzMPQaTsiP2vO3B87LI">
 <link rel="icon" href="/icon-192.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Inter+Tight:wght@800&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/food/food.css?v=1">${extra}</head><body>
-<div class="top"><a class="brand" href="/">Next<b>Rep</b></a><a class="cta-s" href="/?utm_source=seo&utm_medium=food">${T[l].ctaB}</a></div><div class="wrap">`;
+<div class="top"><a class="brand" href="${l==='ar'?'/ar/':'/'}">Next<b>Rep</b></a><a class="cta-s" href="/?utm_source=seo&utm_medium=food">${T[l].ctaB}</a></div><div class="wrap">`;
 const FOOT=(l,alts)=>`<div class="foot">${T[l].footer}<br><br>${T[l].app}
 <div class="langs">${alts.map(([al,p])=>`<a href="${p}" hreflang="${al}">${{he:'עברית',en:'English',ar:'العربية'}[al]}</a>`).join('')}</div></div></div></body></html>`;
 
@@ -236,7 +236,11 @@ function catPage(id,l){
 function indexPage(l){
   const t=T[l], alts=LANGS.map(al=>[al,indexPath(al)]);
   const top=foods.filter(f=>f.g).slice().sort((a,b)=>a.n.localeCompare(b.n));
-  return HEAD(l,t.indexT,t.indexS(foods.length),indexPath(l),alts)+`<h1>${t.indexT}</h1><div class="sub">${t.indexS(foods.length)}</div>
+  // hub structured data: CollectionPage + the category pages as an ItemList (the food hub had none)
+  const cats=[...CATS.map(c=>c[0]),'other'].filter(id=>byCat[id]?.length);
+  const ld={"@context":"https://schema.org","@type":"CollectionPage","name":t.indexT,"description":t.indexS(foods.length),"url":SITE+indexPath(l),"inLanguage":l,
+    "mainEntity":{"@type":"ItemList","itemListElement":cats.map((id,i)=>({"@type":"ListItem","position":i+1,"url":SITE+catPath(id,l),"name":catName(id,l)}))}};
+  return HEAD(l,t.indexT,t.indexS(foods.length),indexPath(l),alts,`<script type="application/ld+json">${JSON.stringify(ld)}</script>`)+`<h1>${t.indexT}</h1><div class="sub">${t.indexS(foods.length)}</div>
 <input class="search" id="q" type="search" placeholder="${t.search}" autocomplete="off"><div class="card list" id="res" hidden></div>
 <div class="cats">${[...CATS.map(c=>c[0]),'other'].filter(id=>byCat[id]?.length).map(id=>`<a href="${catPath(id,l)}">${esc(catName(id,l))}<small>${byCat[id].length}</small></a>`).join('')}</div>
 <h2 style="margin-top:18px">${t.staples}</h2><div class="card list">${top.map(f=>`<a href="${pathOf(f,l)}"><span>${esc(nameOf(f,l))}</span><b>${nf(f.k)} ${t.kcal}</b></a>`).join('')}</div>
@@ -269,6 +273,8 @@ for(const l of LANGS){ for(const [kind,p] of [['cal',''],['bmi','bmi'],['prot','
 // guides
 const guides=require('./guides.js'); const guideUrls=[];
 for(const l of LANGS){ const all=guides.load(l); if(!all.length)continue; for(const g of all){ w(g.path,guides.page(HEAD,FOOT,l,g,all,calcLinks)); guideUrls.push(g.path); } w(guides.base(l),guides.index(HEAD,FOOT,l,all)); guideUrls.push(guides.base(l)); }
+// Arabic home (/ar/): the app in Arabic + links to the Arabic tools and guides; paired with / by hreflang
+const home=require('./home.js'); w(home.PATH,home.page(HEAD,FOOT,guides.load('ar')));
 // sitemaps
 // <lastmod>: the date of the last commit that touched the files a page is built from, so Google recrawls what really changed.
 // Vercel clones shallow: a date from a boundary commit (listed in .git/shallow) would claim every file changed then, so it is left out.
@@ -282,6 +288,7 @@ const FOOD_SRC=['tools/seo/build.js','tools/seo/foods.json'];
 const srcOf=u=>/^\/(ar\/)?food\//.test(u)?FOOD_SRC:/^\/(ar\/)?calc\//.test(u)?['tools/seo/calc.js']
   :/^\/(ar\/)?guide\/[^/]+$/.test(u)?['tools/seo/guides.js',`tools/seo/guides/${u.startsWith('/ar/')?'ar':'he'}/${u.split('/').pop()}.md`]
   :/^\/(ar\/)?guide\/$/.test(u)?['tools/seo/guides.js',`tools/seo/guides/${u.startsWith('/ar/')?'ar':'he'}`]
+  :u==='/ar/'?['tools/seo/home.js','tools/seo/guides/ar']
   :u==='/'?['index.html']:[`${u.slice(1)}.html`];
 const sm=list=>`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${list.map(u=>{ const d=lastmod(srcOf(u)); return `<url><loc>${SITE}${u}</loc>${d?`<lastmod>${d}</lastmod>`:''}</url>`; }).join('')}</urlset>`;
 // Arabic names fixed after publishing (stray Cyrillic/Hebrew letters): the old address stays as a redirect to the new page (not in the sitemap)
@@ -291,7 +298,7 @@ for(const f of foods){ const oldName=renamedAr[f.c]; if(!oldName||!LANGS.include
 for(const l of LANGS)w(`/sitemap-food-${l}.xml`,sm(urls[l]));
 w('/sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${LANGS.map(l=>`<sitemap><loc>${SITE}/sitemap-food-${l}.xml</loc></sitemap>`).join('')}<sitemap><loc>${SITE}/sitemap-pages.xml</loc></sitemap></sitemapindex>`);
 // clean URLs (vercel cleanUrls redirects *.html), so the sitemap lists the final address of each page
-w('/sitemap-pages.xml',sm(['/','/terms','/privacy','/accessibility',...calcUrls,...guideUrls]));
+w('/sitemap-pages.xml',sm(['/','/ar/','/terms','/privacy','/accessibility',...calcUrls,...guideUrls]));
 fs.writeFileSync(path.join(OUT,'food','food.css'),CSS);
 w('/robots.txt',`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log('food pages:',n,'→',OUT);
