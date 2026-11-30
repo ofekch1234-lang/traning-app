@@ -41,6 +41,9 @@ ${links?`<div class="links" style="margin-top:14px">${links(l)}</div>`:''}`+FOOT
 }
 function index(HEAD,FOOT,l,all){
   const t=L[l], alts=indexAlts(l);
-  return HEAD(l,t.index,t.indexD,base(l),alts)+`<h1>${t.index}</h1><div class="sub">${t.indexD}</div><div class="card list">${all.map(x=>`<a href="${x.path}" style="flex-direction:column;align-items:flex-start;gap:2px"><span style="font-weight:700">${esc(x.title)}</span><span style="font-size:13px;color:var(--mut)">${esc(x.desc)}</span></a>`).join('')}</div>`+FOOT(l,alts);
+  // hub structured data: a CollectionPage listing every guide (the hub had none; the guides themselves carry Article + BreadcrumbList)
+  const ld={"@context":"https://schema.org","@type":"CollectionPage","name":t.index,"description":t.indexD,"url":SITE+base(l),"inLanguage":l,
+    "mainEntity":{"@type":"ItemList","itemListElement":all.map((x,i)=>({"@type":"ListItem","position":i+1,"url":SITE+x.path,"name":x.title}))}};
+  return HEAD(l,t.index,t.indexD,base(l),alts,`<script type="application/ld+json">${JSON.stringify(ld)}</script>`)+`<h1>${t.index}</h1><div class="sub">${t.indexD}</div><div class="card list">${all.map(x=>`<a href="${x.path}" style="flex-direction:column;align-items:flex-start;gap:2px"><span style="font-weight:700">${esc(x.title)}</span><span style="font-size:13px;color:var(--mut)">${esc(x.desc)}</span></a>`).join('')}</div>`+FOOT(l,alts);
 }
 module.exports={load,page,index,base};
