@@ -4654,7 +4654,8 @@ function socialProfileFix(){
 /* מי שנרשם עם מייל בלבד: שואלים איך לפנות אליו. בכל פתיחה עד שעונה, "אחר כך" דוחה ליום, ואחרי 3 דחיות מפסיקים */
 function askName(force,tries){
   const md=S.user?.user_metadata||{}; if(!S.user||String(md.full_name||md.name||window.NR_OAUTH_NAME||'').trim())return false; // NR_OAUTH_NAME: Apple gave a name that is still being saved
-  if(TOUR.on||$('#instgate')||!$('#sheet').hidden||!$('#np').hidden||S.active&&S.tab==='train'){ if((tries||0)<40)setTimeout(()=>askName(force,(tries||0)+1),6000); return false; }
+  // not over the questionnaire: it asks for the name itself
+  if(TOUR.on||$('#instgate')||$('#onbpost')||!$('#sheet').hidden||!$('#np').hidden||S.active&&S.tab==='train'){ if((tries||0)<40)setTimeout(()=>askName(force,(tries||0)+1),6000); return false; }
   let a={}; try{ a=JSON.parse(localStorage.getItem('nr-name-ask')||'{}')||{}; }catch(_){}
   if(!force&&((a.n||0)>=3||Date.now()<(a.until||0)))return false;
   openSheet(`<div class="tgw-q" style="margin:0 0 14px"><img src="img/kobi-wink.svg" alt=""><div><b>איך קוראים לך? 👋</b><span>${G('ככה אפנה אליך באפליקציה, וככה יראו אותך החברים בקבוצות.','ככה אפנה אלייך באפליקציה, וככה יראו אותך החברות והחברים בקבוצות.','ככה נפנה אליך באפליקציה, וככה יראו אותך החברים בקבוצות.')}</span></div></div>

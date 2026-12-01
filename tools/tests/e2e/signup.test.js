@@ -22,6 +22,8 @@ async function previewChecks(t, c, tag) {
   const o = await t.clearOverlays(); await t.shot(tag + '-preview-home');
   console.log('    overlays met:', o.seen.map(x => x.id + '[' + x.text.slice(0, 30) + ']').join(' → ') || 'none');
   c.ok(!o.stuck.length, 'everything the app opened by itself could be dismissed' + (o.stuck.length ? ' — STUCK: ' + JSON.stringify(o.stuck[0]) : ''));
+  if (tag !== 'return') c.ok(!o.seen.some(x => /איך קוראים לך/.test(x.text)), 'the name is not asked again (the questionnaire already has it)');
+  c.ok(await t.ev(() => !!String(S.user?.user_metadata?.full_name || '').trim()), 'the name from the questionnaire is saved on the account');
   c.ok(!(await t.overlays()).length, 'nothing covers the app afterwards');
   const tabs = await t.ev(() => [...document.querySelectorAll('[data-act="tab"],[data-tab]')].filter(b => b.getClientRects().length > 0).map(b => b.dataset.tab || b.dataset.v));
   for (const tab of [...new Set(tabs)].filter(Boolean)) {
@@ -142,6 +144,7 @@ async function scenario(name, cfg, fn) {
     await t.wait(2000); let s = await t.state(); c.ok(s.mode === 'paywall', 'lands on the plans (mode=' + s.mode + ')');
     await t.tap('[data-act="onb-paylater"]'); await t.wait(2500);
     let o = await t.overlays(); console.log('    after "not now":', JSON.stringify(await t.state()), o.map(x => x.id + '[' + x.text.slice(0, 40) + ']').join(' / '));
+    c.ok(o.some(x => x.id === 'onbpost') && !o.some(x => x.id === 'sheet'), 'the questionnaire opens, with no second "what is your name" window on top of it');
     // answer the questionnaire the app insists on
     let last = '', k = 0;
     for (let i = 0; i < 140; i++) { const st = await t.state(); const ov = await t.overlays(); if (!ov.some(x => x.id === 'onbpost')) break; const key = st.onb + ov[0].text.slice(0, 20); k = key === last ? k + 1 : 0; last = key; if (k > 25) break;
