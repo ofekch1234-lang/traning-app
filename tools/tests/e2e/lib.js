@@ -77,12 +77,12 @@ function initScript(cfg) {
   const pk = (id, type, pid, price) => ({ identifier: id, packageType: type, product: { identifier: pid, price, priceString: '₪' + price.toFixed(2), currencyCode: 'ILS', introPrice: tr, defaultOption: { freePhase: { billingPeriod: { unit: 'DAY', value: 7 } } } } });
   const pkgs = [pk('$rc_monthly', 'MONTHLY', 'premium_monthly', 39.9), pk('$rc_annual', 'ANNUAL', 'premium_yearly', 249.9)];
   const Purchases = {
-    configure: async () => ({}), logIn: async () => ({}), getOfferings: async () => ({ current: { availablePackages: pkgs }, all: {} }),
+    configure: async () => ({}), logIn: async () => ({}), syncPurchases: async () => { calls.plug.push({ p: 'Purchases.syncPurchases' }); calls.rpc.push({ n: 'plug:syncPurchases' }); return {}; }, getOfferings: async () => ({ current: { availablePackages: pkgs }, all: {} }),
     checkTrialOrIntroductoryPriceEligibility: async () => Object.fromEntries(pkgs.map(p => [p.product.identifier, { status: 2 }])),
     getCustomerInfo: async () => ({ customerInfo: { entitlements: { active: {} } } }), restorePurchases: async () => ({ customerInfo: { entitlements: { active: {} } } }),
     purchasePackage: async a => { calls.plug.push({ p: 'Purchases.purchasePackage', pkg: a?.aPackage?.identifier });
       if (window.__buy === 'cancel') { const e = new Error('cancelled'); e.userCancelled = true; throw e; }
-      window.__plan = Object.assign({}, plan(), { status: 'approved', premium: true, lock: false, store_until: new Date(Date.now() + 7 * 864e5).toISOString(), paid: true });
+      window.__plan = Object.assign({}, plan(), { status: 'approved', premium: true, lock: false, store_until: new Date(Date.now() + 7 * 864e5).toISOString(), until: new Date(Date.now() + 7 * 864e5).toISOString(), days_left: 7, store_renews: true, store_period: 'trial', store: 'app_store', paid: true });
       keep(); return { customerInfo: { entitlements: { active: { premium: { isActive: true, periodType: 'TRIAL' } } } } }; },
   };
   const SignInWithApple = { authorize: async () => ({ response: { identityToken: 'tok', givenName: cfg.appleName || '', familyName: '' } }) };

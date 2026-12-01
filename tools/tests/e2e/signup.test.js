@@ -273,7 +273,8 @@ async function scenario(name, cfg, fn) {
     c.ok(await t.ev(() => /המנוי פעיל/.test(document.querySelector('#onb').innerText)), 'which says the subscription is active');
     await t.tap('[data-act="nat-apple"]'); await t.wait(4000); s = await t.state();
     c.ok(s.user && s.mode === 'app' && !s.locked, `signed in and the app is open (mode=${s.mode} locked=${s.locked})`);
-    c.ok((await t.calls()).rpc.some(x => x.n === 'fn:revenuecat' && x.a?.action === 'sync'), 'the purchase was attached to the new account (sync)');
+    const order = (await t.calls()).rpc.map(x => x.n).filter(n => n === 'plug:syncPurchases' || n === 'fn:revenuecat');
+    c.ok(order[0] === 'plug:syncPurchases' && order.includes('fn:revenuecat'), 'the purchase is attached to the account: the store receipt is synced under the signed-in user, then the server reads it (' + order.join(' → ') + ')');
     const o = await t.clearOverlays(); console.log('    overlays met:', o.seen.map(x => x.id + '[' + x.text.slice(0, 30) + ']').join(' → ') || 'none');
     c.ok(!o.stuck.length, 'nothing stuck' + (o.stuck.length ? ' — ' + JSON.stringify(o.stuck[0]) : ''));
     c.ok(!o.seen.some(x => x.acts.includes('rc-buy')), 'no paywall for someone who already paid');
@@ -309,6 +310,22 @@ async function scenario(name, cfg, fn) {
     await t.wait(800); c.ok(await t.ev(() => localStorage.getItem('nr-pf')) === '0', 'the answer (sign-in first) was stored');
     const st = await t.walkOnboarding(); c.ok(st.onb === 'save', 'and used: the questions end at sign-in (' + st.onb + ')');
     c.ok(await t.ev(() => ONB.pf === false), 'and frozen for this signup');
+  });
+
+
+  await scenario('Subscriber: no "premium is ending" countdown while the subscription renews', { os: 'ios', appleName: 'דני' }, async (t, c) => {
+    await toPaywall(t, c, 'nat-apple'); await toPay(t);
+    await t.ev(() => { [...document.querySelectorAll('#onbpost [data-act]')].find(b => /להתחיל 7 ימים חינם/.test(b.innerText))?.click(); }); await t.wait(3000); await t.clearOverlays();
+    const look = async (patch) => t.ev(patch => { const u = new Date(Date.now() + patch.h * 36e5).toISOString(); Object.assign(S.plan, { status: 'approved', premium: true, billing: true, paid: true, gift: false, store_until: u, until: u, days_left: Math.max(0, Math.ceil(patch.h / 24)), store_renews: patch.renews, store_period: patch.period }); S.tab = 'home'; render();
+        const banner = document.querySelector('.planbanner')?.innerText.replace(/\s+/g, ' ') || null; openSheet(vPaywall()); const line = [...document.querySelectorAll('#sheet .small')].map(e => e.innerText).find(x => /⭐/.test(x)) || ''; closeSheet(); return { banner, line: line.replace(/\s+/g, ' ').slice(0, 120) }; }, patch);
+    let r = await look({ h: 20, renews: true, period: 'trial' }); console.log('    trial, renews, 20h left:', JSON.stringify(r));
+    c.ok(!r.banner, 'trial that will renew, last day: no countdown banner'); c.ok(/תקופת הניסיון שלך פעילה\. החיוב הראשון ב-/.test(r.line), 'the plan sheet says the trial is active and when the first charge is');
+    r = await look({ h: 20, renews: true, period: 'normal' }); console.log('    paid, renews, 20h left:', JSON.stringify(r));
+    c.ok(!r.banner, 'paying subscriber the day before renewal: no countdown banner'); c.ok(/פעיל ומתחדש ב-/.test(r.line), 'the plan sheet says it renews');
+    r = await look({ h: 20, renews: false, period: 'normal' }); console.log('    paid, cancelled, 20h left:', JSON.stringify(r));
+    c.ok(/היום האחרון לפרימיום/.test(r.banner || ''), 'cancelled subscription, last day: the countdown shows');
+    r = await look({ h: 20, renews: false, period: 'trial' }); console.log('    trial, cancelled, 20h left:', JSON.stringify(r));
+    c.ok(/היום האחרון לפרימיום/.test(r.banner || '') && /ולא יהיה חיוב/.test(r.line), 'cancelled trial, last day: countdown shows, and the sheet says there will be no charge');
   });
 
 
