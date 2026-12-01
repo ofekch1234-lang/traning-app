@@ -4438,7 +4438,14 @@ async function natGoogleNative(){
   const SL=capP('SocialLogin'); if(!SL)throw new Error('no plugin');
   if(!_slInit)_slInit=SL.initialize({google:{webClientId:G_WEB,iOSClientId:G_IOS,iOSServerClientId:G_WEB,mode:'online'}});
   await _slInit;
-  const r=await SL.login({provider:'google',options:NATIVE_OS==='android'?{}:{scopes:['email','profile']}});
+  // Android: the bottom sheet (Google ID option) first. The full-screen "Sign in with Google" option failed for every user
+  // in production with "[16] Account reauth failed" / "cancelled", so it is only the second try.
+  let r;
+  if(NATIVE_OS==='android'){
+    try{ r=await SL.login({provider:'google',options:{style:'bottom',filterByAuthorizedAccounts:false,autoSelectEnabled:false}}); }
+    catch(e){ const m=String(e?.message||e?.code||e); logEv('login_fail',{p:'google',native:1,ui:'bottom',m:m.slice(0,80)});
+      r=await SL.login({provider:'google',options:{}}); }
+  } else r=await SL.login({provider:'google',options:{scopes:['email','profile']}});
   const tok=r?.result?.idToken; if(!tok)throw new Error('no token');
   const {error}=await sb.auth.signInWithIdToken({provider:'google',token:tok}); if(error)throw error;
   logEv('login_ok',{p:'google',native:1}); logFunnel('login_ok',{p:'google'});
@@ -4446,10 +4453,11 @@ async function natGoogleNative(){
 async function natGoogle(){
   NAUTH={busy:'google',err:''}; render(); logEv('login_try',{p:'google'});
   // Google's own sign-in sheet, no browser page: iPhone (iOS client) and Android (Android clients for the Play signing key and the upload key).
-  // On Android, an unexpected failure falls back to the browser flow below.
+  // On Android, if Google's own sheet fails, the browser sign-in below opens instead of nothing happening.
   if(NATIVE_OS==='ios'||NATIVE_OS==='android'){ try{ await natGoogleNative(); return; }
     catch(e){ const m=String(e?.message||e?.code||e); console.warn('google native',m); logEv('login_fail',{p:'google',native:1,m:m.slice(0,80)});
-      if(/cancel|-5\b|12501|16\b/i.test(m)){ NAUTH={busy:'',err:''}; render(); return; }
+      // Android never stops here silently: whatever Google's sheet answered, the browser sign-in below still opens.
+      if(NATIVE_OS==='ios'&&/cancel|-5\b|12501/i.test(m)){ NAUTH={busy:'',err:''}; render(); return; }
       if(NATIVE_OS==='ios'){ NAUTH={busy:'',err:tt('ההתחברות עם Google נכשלה. נסה שוב.')}; render(); return; } } }
   try{
     const {data,error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:NAT_CB,skipBrowserRedirect:true,queryParams:{prompt:'select_account'}}});
