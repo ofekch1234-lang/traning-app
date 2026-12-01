@@ -1,0 +1,36 @@
+const {chromium}=require('playwright'); const fs=require('fs');
+const SH='/tmp/claude-0/-home-claude/c63db132-56fe-55ce-ab3d-ff4522493900/scratchpad/shots/', OUT='/tmp/claude-0/-home-claude/c63db132-56fe-55ce-ab3d-ff4522493900/scratchpad/store/raw2/';
+const LANG=process.argv[2]||'he';
+(async()=>{ const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,serviceWorkers:'block',locale:LANG==='he'?'he-IL':'en-US',timezoneId:'Asia/Jerusalem'});
+await ctx.addInitScript(l=>{ try{localStorage.setItem('nr_lang',l);localStorage.setItem('nr-theme','dark');localStorage.setItem('nr-g','m');}catch(e){} },LANG);
+const p=await ctx.newPage(); p.on('pageerror',e=>console.log('ERR',e.message));
+await p.route(/supabase-js/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(SH+'fakesb.js','utf8')}));
+await p.route(/googletagmanager|google-analytics|facebook|clarity|gstatic|fonts\.googleapis/,r=>r.fulfill({body:''}));
+await p.clock.setFixedTime(new Date('2026-11-10T09:12:00+02:00'));
+await p.goto('http://127.0.0.1:8767/index.html'); await p.waitForTimeout(3500); await p.addStyleTag({content:'#rp-bub{display:none!important} #np .npchips:has([data-npset]){display:none!important}'});
+await p.evaluate(()=>{ window.NOREF=()=>true; window.isPrem=()=>true; window.coachLoadMsgs=async()=>{}; S.settings.theme='dark'; applyLook('m','green'); S.settings.hq=1; ACT.days[ymd()]={s:7840,km:5.9,kc:342};
+  try{ localStorage.setItem('nr-hlth','on'); }catch(_){}
+  const q=mqS(); q.p=Object.assign(q.p||{},{dinner:'light',bf:'sweet',meals:4,style:'all',avoid:[]}); q.meals=mqGen(q.p); q.meals[0].done=ymd();
+  CO.sum={body:'Strong week! 4 of 4 workouts, and your bench press went up to 72.5 kg. Next week we add a set of rows.'}; });
+await p.evaluate(()=>{ try{ S.user.user_metadata=Object.assign({},S.user.user_metadata,{full_name:'Ofek',name:'Ofek'}); }catch(_){}
+  const M={'משיכה':'Pull day: back & biceps','דחיפה':'Push day: chest & triceps','רגליים':'Leg day: legs & core'}; S.templates.forEach(t=>{ for(const k in M)if(t.name.includes(k))t.name=M[k]; }); render(); });
+const shot=async(n,fn,wait=900)=>{ await p.evaluate(fn); await p.evaluate(()=>{ const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n; while(n=w.nextNode()){ if(/כל This month/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace('כל This month','All this month'); } }); await p.waitForTimeout(wait); await p.screenshot({path:OUT+LANG+'-'+n+'.png'}); };
+await shot('home',()=>{ closeSheet(); S.tab='home'; render(); scrollTo(0,0); });
+await shot('food',()=>{ S.tab='food'; render(); scrollTo(0,0); });
+await p.evaluate(()=>{ S.tab='food'; render(); openMenu(); }); await p.waitForTimeout(900);
+await p.evaluate(()=>{ const b=[...document.querySelectorAll('#sheet button,button')].find(x=>/הבנתי|Got it/i.test(x.textContent)); b&&b.click(); }); await p.waitForTimeout(900);
+await p.screenshot({path:OUT+LANG+'-menu.png'});
+await shot('recipe',()=>{ closeSheet(); const q=mqS(); const m=q.meals[1]; const L=rcpFor(m); rcpOpen((L[0]||L[1]).R.id,1,'list'); },1400);
+await shot('scan',()=>{ closeSheet(); S.tab='food'; render(); const its=[{name:'Cooked white rice',grams:180,kcal:234,protein:4,carbs:51,fat:0.5,amt:true},{name:'Grilled chicken breast',grams:160,kcal:264,protein:50,carbs:0,fat:6,oil:true},{name:'Vegetable salad',grams:150,kcal:45,protein:2,carbs:8,fat:0.5}].map(mcFromAI); openMealConfirm({name:'Chicken, rice and salad',items:[]},null,its); },1200);
+await shot('active',()=>{ try{closeSheet()}catch(_){} const t=S.templates[0]; startWorkout(t.name,t.id,true); const ex=S.active.ex; const pu=ex.splice(0,1)[0]; ex.splice(3,0,pu); render(); },1600);
+await shot('active2',()=>{ try{closeSheet()}catch(_){} const e=S.active.ex.find(x=>x.t==='s'); e.sets.forEach((x,i)=>{ x.w=x.w||''; }); const e2=S.active.ex.filter(x=>x.t==='s')[1]; const E=S.active.ex[0]; const W=80; if(E.co)E.co.w=80; E.sets.forEach(x=>{x.w=W;}); E.sets[0].r=10; E.sets[0].done=true; E.sets[1].r=9; E.sets[1].done=true; if(E.sets[2])E.sets[2].r=8; render(); scrollTo(0,0); },700);
+await shot('plates',()=>{ const c=document.getElementById('w-0-2'); c&&c.click(); },700);
+await p.evaluate(()=>{ if(window.NP&&NP.cfg){ NP.sub='bar'; renderNumpad(); } }); await p.waitForTimeout(600); await p.screenshot({path:OUT+LANG+'-plates.png'});
+await p.evaluate(()=>{ try{closeNumpad()}catch(_){} });
+await shot('coach',()=>{ S.tab='home'; CO.open=true; CO.msgs=[{id:1,role:'assistant',body:'Morning, Ofek! You closed a strong leg day yesterday. Today is pull day: we start with pull-ups, and on barbell rows we go up to 62.5 kg.',created_at:new Date(Date.now()-36e5).toISOString()},{id:2,role:'user',body:'How much protein do I need today?',created_at:new Date(Date.now()-35e5).toISOString()},{id:3,role:'assistant',body:'Your target is 160 g of protein. You have had 122 g, so 38 g to go. A protein shake (24 g) and a protein yogurt (15 g) tonight will close it.',created_at:new Date(Date.now()-34e5).toISOString()}]; CO.toBottom=true; render(); },1200);
+await shot('progress',()=>{ CO.open=false; S.tab='track'; render(); scrollTo(0,0); });
+await p.evaluate(()=>{ S.tab='train'; S.trainView='plans'; render(); });
+await p.evaluate(r=>{window.__RES=r},fs.readFileSync('/tmp/claude-0/-home-claude/c63db132-56fe-55ce-ab3d-ff4522493900/scratchpad/pitest/res.json','utf8'));
+await shot('import',()=>{ piOpen('t'); PI.res=JSON.parse(window.__RES); piDraw(); },900);
+await b.close(); })();
