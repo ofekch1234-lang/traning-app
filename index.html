@@ -55,9 +55,9 @@
     document.querySelectorAll('link[rel="icon"]').forEach(function(fi){ fi.setAttribute('href','icon-f-192.png?v=2'); fi.setAttribute('type','image/png'); }); }
   var th=null; try{ th=localStorage.getItem('nr-theme'); }catch(e){}
   if(th==='light'||(th==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)){ h.setAttribute('data-theme','light'); var tc0=document.querySelector('meta[name="theme-color"]'); if(tc0)tc0.setAttribute('content','#F5F5F3'); }
-  if(L==='he'&&g==='f')document.write('<script src="i18n/he-f.js?v=713b2192"><\/script>');
-  if(L!=='he')document.write('<script src="i18n/'+L+'.js?v=713b2192"><\/script>');
-  if(L==='ar'&&g==='f')document.write('<script src="i18n/ar-f.js?v=713b2192"><\/script>');
+  if(L==='he'&&g==='f')document.write('<script src="i18n/he-f.js?v=713b2193"><\/script>');
+  if(L!=='he')document.write('<script src="i18n/'+L+'.js?v=713b2193"><\/script>');
+  if(L==='ar'&&g==='f')document.write('<script src="i18n/ar-f.js?v=713b2193"><\/script>');
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Karantina:wght@400;700&family=Inter+Tight:wght@800&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
@@ -8681,6 +8681,11 @@ function coachCtx(){
   // fatigue built up: performance fell in 3+ exercises over the last two workouts → bring the light week forward (deload when needed, Bell 2023)
   { const b0=blockInfo(); if(b0&&!b0.deload&&!b0.ended&&b0.wk>=3&&gap<7&&!(c.ret&&now-c.ret.at<21*DAY)){ const d=perfDrops();
     if(d.length>=3){ c.start=now-(b0.weeks-1)*7*DAY; c.dlE={at:now,ex:d.slice(0,3)}; } } }
+  // light week, but last week was light anyway (well under your usual training): no fatigue to shed → push it a week, once per block
+  { const b1=blockInfo(); if(b1&&b1.deload&&c.dlPush!==b1.n&&!(c.dlE&&now-c.dlE.at<9*DAY)){
+    const cnt=(a,b)=>S.workouts.filter(w=>w.start>=a&&w.start<b).length, ws=c.start+(b1.wk-1)*7*DAY;
+    const usual=cnt(c.start,c.start+4*7*DAY)/4, recent=cnt(ws-7*DAY,ws);
+    if(usual>=1.5&&recent<usual*0.6){ c.start+=7*DAY; c.dlPush=b1.n; c.dlP={at:now,did:recent,usual:Math.round(usual)}; } } }
   const ret=c.ret&&c.ret.f<1&&now-c.ret.at<42*DAY?c.ret:null;
   const bi=blockInfo(); persistSettings();
   return {deload:!!bi&&bi.deload&&!c.skipDl,back:!!ret,ret,wk:bi?.wk||1,n:bi?.n||1};
@@ -8790,6 +8795,7 @@ function coachRec(e,ctx){
 const RIR_WK={1:'עוצרים 3 חזרות לפני שאין כוח',2:'עוצרים 2–3 חזרות לפני שאין כוח',3:'עוצרים 2 חזרות לפני שאין כוח',4:'עוצרים 1–2 חזרות לפני שאין כוח',5:'עוצרים חזרה אחת לפני שאין כוח'};
 function coachWeekLine(bi){ if(bi.ended)return 'הסבב הסתיים. בוא נראה מה התחזק ומה משתנה.';
   if(bi.deload){ const dE=coachCfg().dlE; return dE&&Date.now()-dE.at<9*DAY?tt('הקדמנו את השבוע הקל: הביצועים ירדו בכמה תרגילים. חצי סטים, אותו משקל, ואחריו חוזרים חזקים יותר.'):'שבוע קל: חצי סטים, אותו משקל. מתאוששים ומתחזקים.'; }
+  const dP=coachCfg().dlP; if(dP&&bi.wk===bi.weeks-1&&Date.now()-dP.at<8*DAY)return tt('דחינו את השבוע הקל בשבוע: בשבוע שעבר היו {0} אימונים במקום כ-{1} כרגיל, אז אין עייפות לפרוק. השבוע ממשיכים להתקדם, ובשבוע הבא שבוע קל.').replace('{0}',dP.did).replace('{1}',dP.usual);
   const r=RIR_WK[Math.min(5,Math.max(1,bi.wk-(bi.weeks-6)))]||RIR_WK[3];
   return bi.wk===1?`שבוע פתיחה: ${r}. המשקלים כבר ממולאים בכל סט.`:bi.wk>=bi.weeks-1?`שבוע שיא: ${r}.`:`השבוע: ${r}.`; }
 /* train tab card: where you are in the block */
