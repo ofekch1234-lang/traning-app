@@ -4,6 +4,13 @@
 const { chromium, devices } = require('playwright');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '../../..');
+const http = require('http'), fs = require('fs');
+/* the app is served from a real local origin: over file:// Chromium sometimes drops localStorage on reload, which looked like the app forgetting the user */
+const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', json: 'application/json', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', ico: 'image/x-icon', woff2: 'font/woff2' };
+function serve() { return new Promise(res => { const srv = http.createServer((q, r) => { let f = path.normalize(decodeURIComponent(q.url.split('?')[0])); if (f === '/' || f === path.sep) f = '/index.html';
+      const full = path.join(ROOT, f); if (!full.startsWith(ROOT)) { r.writeHead(403); return r.end(); }
+      fs.readFile(full, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': MIME[path.extname(full).slice(1)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); r.end(b); }); });
+    srv.listen(0, '127.0.0.1', () => res(srv)); }); }
 
 /* runs inside the page, before the app's scripts */
 function initScript(cfg) {
@@ -21,7 +28,7 @@ function initScript(cfg) {
   if (saved('__e2e_plan')) window.__plan = saved('__e2e_plan');
   const ok = d => Promise.resolve({ data: d === undefined ? null : d, error: null });
   const plan = () => window.__plan || cfg.plan;
-  const RPC = { my_plan: () => plan(), mark_entered: () => ({ ok: true }), is_admin: () => false, grace_finish: () => ({ ok: false }), trial_recap: () => null };
+  const RPC = { signup_flow: () => (cfg.payFirst === 'none' ? null : { pay_first: !!cfg.payFirst, order: 'test' }), my_plan: () => plan(), mark_entered: () => ({ ok: true }), is_admin: () => false, grace_finish: () => ({ ok: false }), trial_recap: () => null };
   const DB = (window.__db = saved('__e2e_db') || JSON.parse(JSON.stringify(cfg.db || {}))); // a small in-memory database: what the app saves, it reads back (one user, so filters are not needed)
   function q(table) { // chainable query: every method returns the builder; awaiting it gives rows
     const st = { table, single: false, op: 'select' };
@@ -99,9 +106,11 @@ async function launch(cfg = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e.message).slice(0, 300)));
   page.on('dialog', d => d.dismiss().catch(() => {}));
-  await page.route(/^https?:\/\//, r => r.fulfill({ body: '', contentType: r.request().resourceType() === 'script' ? 'text/javascript' : 'text/plain' }));
+  const srv = await serve(), base = 'http://127.0.0.1:' + srv.address().port;
+  // nothing leaves the machine: every request except the app's own files gets an empty answer
+  await page.route(u => /^https?:/.test(u.href) && !u.href.startsWith(base), r => r.fulfill({ body: '', contentType: r.request().resourceType() === 'script' ? 'text/javascript' : 'text/plain' }));
   await page.addInitScript(initScript, cfg);
-  await page.goto('file://' + ROOT + '/index.html');
+  await page.goto(base + '/index.html');
   await page.waitForFunction(() => typeof S !== 'undefined' && S.mode && S.mode !== 'boot', null, { timeout: 15000 });
   const t = {
     browser, page, errors, cfg,
@@ -116,14 +125,14 @@ async function launch(cfg = {}) {
       return o; }),
     state: () => page.evaluate(() => ({ mode: S.mode, tab: S.tab, locked: !!S.locked, preview: typeof isPreview === 'function' && isPreview(), onb: typeof ONB !== 'undefined' && ONB ? ONB_STEPS[ONB.s] + (ONB.post ? '/' + ONB.post : '') : null, user: !!S.user })),
     tap: async sel => { const l = page.locator(sel).first(); await l.scrollIntoViewIfNeeded().catch(() => {}); await l.click({ timeout: 4000 }); await page.waitForTimeout(350); },
-    close: () => browser.close(),
+    close: async () => { await browser.close(); srv.close(); },
     // close the app and open it again, optionally some days later
     relaunch: async (days = 0) => { if (days) await page.evaluate(ms => localStorage.setItem('__e2e_skew', String(+(localStorage.getItem('__e2e_skew') || 0) + ms)), days * 864e5);
       await page.reload(); await page.waitForFunction(() => typeof S !== 'undefined' && S.mode && S.mode !== 'boot', null, { timeout: 15000 }); await page.waitForTimeout(1500); },
   };
   // the questionnaire, answered the way a user would: type a name, pick an option, press "next"; stops at the sign-in screen
   t.walkOnboarding = async () => { let last = '', k = 0;
-    for (let i = 0; i < 120; i++) { const st = await t.state(); if (st.onb === 'save' || st.user) return st; const key = st.mode + st.onb; k = key === last ? k + 1 : 0; last = key;
+    for (let i = 0; i < 120; i++) { const st = await t.state(); if (['trial', 'pay', 'save'].includes(st.onb) || st.user) return st; /* the questions end where the reminder / paywall / sign-in begins */ const key = st.mode + st.onb; k = key === last ? k + 1 : 0; last = key;
       if (k > 25) throw new Error('onboarding stuck at ' + st.onb);
       await page.evaluate(() => { document.querySelectorAll('input[type=text],input:not([type])').forEach(i => { if (i.offsetParent !== null && !i.value) { i.value = 'דני'; i.dispatchEvent(new Event('input', { bubbles: true })); } }); });
       await page.waitForTimeout(100);
@@ -154,6 +163,7 @@ async function launch(cfg = {}) {
 /* tiny assertion collector: a run reports every failure, not only the first */
 function checker(name) { const fails = []; let n = 0;
   return { ok(c, msg) { n++; if (!c) { fails.push(msg); console.log('  ✗ ' + msg); } else console.log('  ✓ ' + msg); return !!c; },
+    count: () => n,
     done() { console.log(`${fails.length ? 'FAIL' : 'PASS'} ${name}: ${n - fails.length}/${n}`); return fails; } }; }
 
 module.exports = { launch, checker, ROOT };

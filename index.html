@@ -3907,9 +3907,19 @@ const onbHardOS=()=>IS_NATIVE&&!!RC_KEYS[NATIVE_OS]&&!NOCARD;
 const isPlay=()=>IS_NATIVE&&NATIVE_OS==='android';
 const onbPend=()=>IS_NATIVE&&!!ONB&&!ONB.redo&&ONB_STEPS[ONB.s]==='save'&&!ONB.applied;
 const onbHardNow=()=>onbHardOS()&&!ONB?.ref?.code;
-/* the trial reminder and the paywall come before sign-in (as in Imunit); the purchase moves to the account on sign-in (RevenueCat logIn) */
-const PAY_AFTER_SIGNIN=true; /* 2026-11-29: sign in first, then the trial reminder and the paywall (no purchase without an account) */
-const onbPayFlow=tr=>!PAY_AFTER_SIGNIN&&(onbHardOS()||(NOCARD&&IS_NATIVE))&&!ONB.redo&&!ONB.authed&&!ONB.ref?.code&&!ONB.paid&&(!tr||((NOCARD||onbAnyTrial()>0)&&NAT.perm!=='granted'));
+/* Signup order, set on the server (app_config 'signup', read through the signup_flow RPC before sign-in, no app update needed):
+   paywall first  = questionnaire → trial reminder → paywall → sign-in (the purchase moves to the account on sign-in, RevenueCat logIn)
+   sign-in first  = questionnaire → sign-in → trial reminder → paywall
+   The server may also split devices between the two (A/B); the answer is per device. It is kept on the device, and frozen for this
+   run of the questionnaire the moment the user leaves the plan step (ONB.pf), so a late answer never moves someone mid-way.
+   No answer yet (offline, first seconds): the last answer this device got, otherwise PAY_FIRST_DEFAULT. */
+const PAY_FIRST_DEFAULT=true;
+const FLOW={pf:null};
+try{ const v=localStorage.getItem('nr-pf'); if(v==='1'||v==='0')FLOW.pf=v==='1'; }catch(_){}
+const payFirst=()=>ONB&&ONB.pf!=null?!!ONB.pf:FLOW.pf!=null?FLOW.pf:PAY_FIRST_DEFAULT;
+function flowLoad(){ try{ if(!IS_NATIVE||typeof DID==='undefined'||!DID)return; sb.rpc('signup_flow',{p_did:DID}).then(({data,error})=>{ if(error||!data||typeof data.pay_first!=='boolean')return;
+    FLOW.pf=data.pay_first; try{ localStorage.setItem('nr-pf',data.pay_first?'1':'0'); }catch(_){} },()=>{}); }catch(_){} }
+const onbPayFlow=tr=>payFirst()&&(onbHardOS()||(NOCARD&&IS_NATIVE))&&!ONB.redo&&!ONB.authed&&!ONB.ref?.code&&!ONB.paid&&(!tr||((NOCARD||onbAnyTrial()>0)&&NAT.perm!=='granted'));
 async function rcInitAnon(){ if(!IS_NATIVE||S.user||RC.ready||!RC_KEYS[NATIVE_OS])return; const P=capP('Purchases'); if(!P)return;
   try{ await P.configure({apiKey:RC_KEYS[NATIVE_OS]}); RC.ready=true; RC.uid=null; await rcLoad(); }catch(e){ RC.err=String(e?.message||e); rcPaint(); } }
 const ONB_BLK={time:['אין לי זמן','אימונים באורך שבחרת, ותזכורת רק בימים שלך'],unsure:[['לא בטוח מה לעשות','לא בטוחה מה לעשות'],'הדגמה לכל תרגיל, ומקס אומר בדיוק כמה להרים'],stuck:[['תקוע באותם משקלים','תקועה באותם משקלים'],'סבבים של 6 שבועות עם שבוע קל, כדי לשבור את התקיעות'],motiv:[['מאבד מוטיבציה','מאבדת מוטיבציה'],'סיכום שבועי ממקס, שיאים ורצפים שרואים בעיניים'],food:['התזונה','יעד יומי פשוט, וצילום צלחת במקום טבלאות'],pain:['כאב או פציעה','תוכנית בלי התרגילים שמעמיסים על האזור']};
@@ -4278,7 +4288,8 @@ function onbPaint(){
     if(nw&&nw.id==='onb'){ onbMorph(cur,nw); return; }
   }
   if(ONB.authed){ let el=$('#onbpost'); if(!el){ el=document.createElement('div'); el.id='onbpost'; document.body.appendChild(el); } el.innerHTML=vOnb(); } else render(); }
-function onbGo(s){ { const dir=s>=ONB.s?1:-1; let g=0; while(g++<4&&((ONB_STEPS[s]==='trial'&&!onbPayFlow(true))||(ONB_STEPS[s]==='pay'&&!onbPayFlow())))s+=dir; }
+function onbGo(s){ if(ONB.pf==null&&!ONB.authed&&!ONB.redo&&s>ONB_STEPS.indexOf('plan')){ ONB.pf=payFirst(); try{ logFunnel('flow',{pf:ONB.pf?1:0}); }catch(_){} }
+  { const dir=s>=ONB.s?1:-1; let g=0; while(g++<4&&((ONB_STEPS[s]==='trial'&&!onbPayFlow(true))||(ONB_STEPS[s]==='pay'&&!onbPayFlow())))s+=dir; }
   if(ONB.redo){ if(s<ONB_STEPS.indexOf('goal')){ onbRedoEnd(); return; } if(ONB_STEPS[s]==='save'){ onbRedoFinish(); return; } if(ONB_STEPS[s]==='health'&&S.settings.hq)s+=(s>ONB.s?1:-1); }
   if(ONB_STEPS[s]==='invite'&&(!ONB.ref||ONB.refDone||NOREF()))s+=(s>ONB.s?1:-1); if(ONB_STEPS[s]==='body'&&ONB_STEPS[ONB.s]!=='body'){ ONB.bsx=!ONB.a.sex; ONB.bq=s>ONB.s?0:99; } ONB.s=Math.max(ONB.authed?1:0,Math.min(ONB_STEPS.length-1,s)); onbSave(); onbPaint(); try{ $('#onb')?.scrollTo(0,0); }catch(_){}
   const st=ONB_STEPS[ONB.s];
@@ -4306,7 +4317,7 @@ function onbAct(act,b){
     case 'onb-ps': ONB.ps=+b.dataset.i; ONB.mobO=null; onbPaint(); return true;
     case 'onb-exall': ONB.exAll=true; onbPaint(); return true;
     case 'onb-mob': ONB.mobO=ONB.mobO===b.dataset.k?null:b.dataset.k; onbPaint(); return true;
-    case 'onb-back': if(st==='body'&&ONB.bq>0){ ONB.bq--; onbSave(); onbPaint(); return true; } if(st==='save'||st==='plan'){ ONB_HQ.res=false; onbGo(ONB_STEPS.indexOf('health')); return true; } if(st==='health'&&ONB_HQ.res){ ONB_HQ.res=false; onbPaint(); return true; } onbGo(ONB.s-1); return true;
+    case 'onb-back': if(st==='body'&&ONB.bq>0){ ONB.bq--; onbSave(); onbPaint(); return true; } if(st==='save'&&onbPayFlow()){ onbGo(ONB_STEPS.indexOf('pay')); return true; } /* paywall first, not paid yet: back from sign-in is the paywall */ if(st==='save'||st==='plan'){ ONB_HQ.res=false; onbGo(ONB_STEPS.indexOf('health')); return true; } if(st==='health'&&ONB_HQ.res){ ONB_HQ.res=false; onbPaint(); return true; } onbGo(ONB.s-1); return true;
     case 'onb-hq-a': { ONB_HQ.ans[+b.dataset.i]=b.dataset.v==='1'; const g=b.parentElement; g.querySelectorAll('button').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.classList.toggle('yes',on&&x.dataset.v==='1'); x.setAttribute('aria-pressed',String(on)); }); vibrate(6); return true; }
     case 'onb-hqall': ONB_HQ.ans=[]; ONB_HQ.res=false; a.hqd=1; a.hqc=0; onbSave(); vibrate(8); onbGo(ONB.s+1); return true;
     case 'onb-hqnext': { const any=ONB_HQ.ans.some(Boolean); a.hqd=1; a.hqc=any?1:0; onbSave(); if(any){ ONB_HQ.res=true; ONB_HQ.ok=false; onbPaint(); try{ $('#onb')?.scrollTo(0,0); }catch(_){} } else onbGo(ONB.s+1); return true; }
@@ -4381,7 +4392,12 @@ async function onbApply(){
   await natPermSync(); onbAfter(); if(ONB.paid){ ONB.paid=false; onbSave(); }
 }
 const onbNeedPay=()=>!!(S.plan?.hard&&!S.plan?.premium&&!ONB?.paid&&onbHardOS());
-function onbAfter(){ if(onbNeedPay()){ logEv('pay_onb'); return onbPost(onbAnyTrial()&&NAT.perm!=='granted'?'trial':'pay'); } onbPost(NAT.perm==='granted'?'ready':'notify'); }
+function onbAfter(){
+  try{ if(ONB.pf!=null)logEv('flow',{pf:ONB.pf?1:0}); }catch(_){}
+  // said "not now" at the paywall before signing in: no second paywall, the preview opens
+  if(onbNeedPay()&&ONB.later){ ONB.later=false; onbSave(); $('#onbpost')?.remove(); ONB.post=null; enterApp._ro=true; S.tab='home'; enterApp(S.user); return; }
+  if(ONB.later){ ONB.later=false; onbSave(); }
+  if(onbNeedPay()){ logEv('pay_onb'); return onbPost(onbAnyTrial()&&NAT.perm!=='granted'?'trial':'pay'); } onbPost(NAT.perm==='granted'?'ready':'notify'); }
 function onbPost(step){
   let el=$('#onbpost'); if(!el){ el=document.createElement('div'); el.id='onbpost'; document.body.appendChild(el); }
   const nm=esc(firstName()||ONB.a.name||'');
@@ -4409,7 +4425,9 @@ function onbPostAct(act,b){
     case 'onb-trialok': natPermAsk().then(ok=>{ logEv(ok?'notif_on':'notif_no',{ctx:'trial'}); if(ok)natSchedSoon(); onbPost('pay'); }); return true;
     case 'onb-pp': PW_PP=b.dataset.v==='m'?'m':'y'; if(ONB)ONB.pp=PW_PP; vibrate(6); if($('#onbpost')&&ONB.post==='pay')onbPost('pay'); else if(ONB_STEPS[ONB.s]==='pay')onbPaint(); else render(); return true;
     case 'onb-ready': onbPost('ready'); return true;
-    case 'onb-paylater': logEv('pay_later',null); setTimeout(()=>{ $('#onbpost')?.remove(); if(ONB)ONB.post=null; enterApp._ro=true; S.tab='home'; enterApp(S.user); },0); return true; /* next tick: this same tap must not reach the preview's 'open the plans' handler */
+    case 'onb-paylater': if(!S.user){ // paywall first: no account yet. Sign in now; the preview opens right after (onbAfter), without a second paywall
+        logEv('pay_later',{pre:1}); ONB.later=true; onbSave(); onbGo(ONB_STEPS.indexOf('save')); return true; }
+      logEv('pay_later',null); setTimeout(()=>{ $('#onbpost')?.remove(); if(ONB)ONB.post=null; enterApp._ro=true; S.tab='home'; enterApp(S.user); },0); return true; /* next tick: this same tap must not reach the preview's 'open the plans' handler */
     case 'onb-go': { const id=ONB.first; $('#onbpost')?.remove(); const t=S.templates.find(x=>x.id===id); if(t)startWorkout(t.name,t.id); else { S.tab='train'; render(); } return true; }
     case 'onb-close': $('#onbpost')?.remove(); S.tab='home'; render(); return true;
   }
@@ -11948,7 +11966,7 @@ function inviteText(){ const d=+INV.st?.trial_days||14;
   return tt(G('היי! אני משתמש ב-NextRep, אפליקציה בעברית שזוכרת לי כל סט, מחשבת קלוריות מצילום של הצלחת ובונה לי תפריט. דרך הקישור שלי מקבלים {d} ימים חינם.','היי! אני משתמשת ב-NextRep, אפליקציה בעברית שזוכרת לי כל סט, מחשבת קלוריות מצילום של הצלחת ובונה לי תפריט. דרך הקישור שלי מקבלים {d} ימים חינם.')).replace('{d}',d)+(INV.code?` ${tt('קוד ההזמנה')}: ${INV.code}`:''); }
 /* before sign-in nothing reaches app_events, so pre-signup steps go to an anonymous per-device log: where do new installs drop off? */
 const DID=(()=>{ try{ let d=localStorage.getItem('nr-did'); if(!d){ d=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)); localStorage.setItem('nr-did',d); } return d; }catch(_){ return ''; } })();
-function logFunnel(k,meta){ try{ if(!DID)return; const m={...(meta||{}),os:/android/i.test(navigator.userAgent)?'a':/iPhone|iPad|iPod/i.test(navigator.userAgent)?'i':'w'}; sb.rpc('log_funnel',{p_did:DID,p_kind:String(k).slice(0,40),p_meta:m}).then(()=>{},()=>{}); }catch(_){} }
+function logFunnel(k,meta){ try{ if(!DID)return; const m={...(meta||{}),...(typeof ONB!=='undefined'&&ONB&&ONB.pf!=null?{pf:ONB.pf?1:0}:{}),os:/android/i.test(navigator.userAgent)?'a':/iPhone|iPad|iPod/i.test(navigator.userAgent)?'i':'w'}; sb.rpc('log_funnel',{p_did:DID,p_kind:String(k).slice(0,40),p_meta:m}).then(()=>{},()=>{}); }catch(_){} }
 /* first open of a fresh install, and every cold start while still signed out */
 setTimeout(()=>{ try{ if(S.user)return; let f=0; try{ f=!localStorage.getItem('nr-launched'); localStorage.setItem('nr-launched','1'); }catch(_){} logFunnel(f?'first_open':'open',{}); }catch(_){} },4000);
 function logEv(k,meta){ try{
@@ -14114,7 +14132,7 @@ function hideSplash(){
   setTimeout(()=>{ sp.classList.add('out'); setTimeout(()=>sp.remove(),nat?600:160); },wait);
 }
 (async function boot(){
-  render();
+  render(); flowLoad();
   // a password-reset link: getSession() consumes the link before the listener below exists, so PASSWORD_RECOVERY is never heard. Detect it from the URL instead.
   const recov=/(^|[#&?])type=recovery(&|$)/.test(location.hash.slice(1))||/(^|[?&])type=recovery(&|$)/.test(location.search.slice(1));
   try{
