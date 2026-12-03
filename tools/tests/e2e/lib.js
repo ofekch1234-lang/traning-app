@@ -16,6 +16,7 @@ function serve() { return new Promise(res => { const srv = http.createServer((q,
 function initScript(cfg) {
   const calls = (window.__calls = { rpc: [], ev: [], funnel: [], ins: [], plug: [] });
   window.__cfg = cfg;
+  window.__rcFail = !!cfg.rcFail;
   // "tomorrow" / "in 3 days": the clock runs ahead by what the test stored (survives a relaunch)
   { const skew = +(localStorage.getItem('__e2e_skew') || 0); if (skew) { const D = Date, now = () => D.now() + skew;
       const F = function (...a) { return new.target ? (a.length ? new D(...a) : new D(now())) : D(); }; F.prototype = D.prototype; F.now = now; F.parse = D.parse; F.UTC = D.UTC; window.Date = F; } }
@@ -28,7 +29,7 @@ function initScript(cfg) {
   if (saved('__e2e_plan')) window.__plan = saved('__e2e_plan');
   const ok = d => Promise.resolve({ data: d === undefined ? null : d, error: null });
   const plan = () => window.__plan || cfg.plan;
-  const RPC = { signup_flow: () => (cfg.payFirst === 'none' ? null : { pay_first: !!cfg.payFirst, order: 'test' }), my_plan: () => plan(), mark_entered: () => ({ ok: true }), is_admin: () => false, grace_finish: () => ({ ok: false }), trial_recap: () => null };
+  const RPC = { signup_flow: () => (cfg.payFirst === 'none' ? null : { pay_first: !!cfg.payFirst, order: 'test', ...(cfg.skip === undefined ? {} : { skip: !!cfg.skip }) }), my_plan: () => plan(), mark_entered: () => ({ ok: true }), is_admin: () => false, grace_finish: () => ({ ok: false }), trial_recap: () => null };
   const DB = (window.__db = saved('__e2e_db') || JSON.parse(JSON.stringify(cfg.db || {}))); // a small in-memory database: what the app saves, it reads back (one user, so filters are not needed)
   function q(table) { // chainable query: every method returns the builder; awaiting it gives rows
     const st = { table, single: false, op: 'select' };
@@ -77,7 +78,7 @@ function initScript(cfg) {
   const pk = (id, type, pid, price) => ({ identifier: id, packageType: type, product: { identifier: pid, price, priceString: '₪' + price.toFixed(2), currencyCode: 'ILS', introPrice: tr, defaultOption: { freePhase: { billingPeriod: { unit: 'DAY', value: 7 } } } } });
   const pkgs = [pk('$rc_monthly', 'MONTHLY', 'premium_monthly', 39.9), pk('$rc_annual', 'ANNUAL', 'premium_yearly', 249.9)];
   const Purchases = {
-    configure: async () => ({}), logIn: async () => ({}), syncPurchases: async () => { calls.plug.push({ p: 'Purchases.syncPurchases' }); calls.rpc.push({ n: 'plug:syncPurchases' }); return {}; }, getOfferings: async () => ({ current: { availablePackages: pkgs }, all: {} }),
+    configure: async () => ({}), logIn: async () => ({}), syncPurchases: async () => { calls.plug.push({ p: 'Purchases.syncPurchases' }); calls.rpc.push({ n: 'plug:syncPurchases' }); return {}; }, getOfferings: async () => { if (window.__rcFail) throw new Error('offerings failed'); return { current: { availablePackages: pkgs }, all: {} }; },
     checkTrialOrIntroductoryPriceEligibility: async () => Object.fromEntries(pkgs.map(p => [p.product.identifier, { status: 2 }])),
     getCustomerInfo: async () => ({ customerInfo: { entitlements: { active: {} } } }), restorePurchases: async () => ({ customerInfo: { entitlements: { active: {} } } }),
     purchasePackage: async a => { calls.plug.push({ p: 'Purchases.purchasePackage', pkg: a?.aPackage?.identifier });

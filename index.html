@@ -55,9 +55,9 @@
     document.querySelectorAll('link[rel="icon"]').forEach(function(fi){ fi.setAttribute('href','icon-f-192.png?v=2'); fi.setAttribute('type','image/png'); }); }
   var th=null; try{ th=localStorage.getItem('nr-theme'); }catch(e){}
   if(th==='light'||(th==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)){ h.setAttribute('data-theme','light'); var tc0=document.querySelector('meta[name="theme-color"]'); if(tc0)tc0.setAttribute('content','#F5F5F3'); }
-  if(L==='he'&&g==='f')document.write('<script src="i18n/he-f.js?v=713b2196"><\/script>');
-  if(L!=='he')document.write('<script src="i18n/'+L+'.js?v=713b2196"><\/script>');
-  if(L==='ar'&&g==='f')document.write('<script src="i18n/ar-f.js?v=713b2196"><\/script>');
+  if(L==='he'&&g==='f')document.write('<script src="i18n/he-f.js?v=dac330f7"><\/script>');
+  if(L!=='he')document.write('<script src="i18n/'+L+'.js?v=dac330f7"><\/script>');
+  if(L==='ar'&&g==='f')document.write('<script src="i18n/ar-f.js?v=dac330f7"><\/script>');
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Karantina:wght@400;700&family=Inter+Tight:wght@800&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap">
@@ -2635,6 +2635,8 @@ html.pcam-on,html.pcam-on body{background:transparent!important}html.pcam-on bod
 :root[data-theme="light"] .brand b{color:inherit!important}
 :root .card,:root .hn,:root .list,:root .paper,:root .seg2,:root .fd-seg,:root .ask{background:radial-gradient(70% 60% at 100% 0%,var(--oc2),transparent 70%),linear-gradient(145deg,var(--oc1),var(--oc3))!important;border:1px solid var(--ol)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 30px rgba(0,0,0,.18)!important;border-radius:30px!important}
 :root:not([data-theme="light"]) .card,:root:not([data-theme="light"]) .hn,:root:not([data-theme="light"]) .list,:root:not([data-theme="light"]) .paper,:root:not([data-theme="light"]) .seg2,:root:not([data-theme="light"]) .fd-seg,:root:not([data-theme="light"]) .ask{box-shadow:0 10px 30px rgba(0,0,0,.35)!important}
+/* cards inside Max's food card are sections of it, not cards of their own (the theme rule above made them boxed, clipped at the edge; 2026-12-03) */
+:root .fcoach>.card{background:none!important;border:0!important;border-top:1px solid var(--ol)!important;border-radius:0!important;box-shadow:none!important;padding:12px 0 0!important}:root .fcoach>.fc-k+.card{border-top:0!important;padding-top:0!important}
 :root .list>*{border-color:var(--ol)!important}
 :root .hn-lime{background:radial-gradient(80% 90% at 100% 0%,var(--og),transparent 60%),linear-gradient(150deg,var(--oh1),var(--oh2) 70%)!important;color:#F2F4EC!important;border:1px solid rgba(255,255,255,.1)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.2)!important}
 :root .hn-lime .hn-main,:root .hn-lime .hn-meta b{color:#F2F4EC!important}
@@ -3914,11 +3916,15 @@ const onbHardNow=()=>onbHardOS()&&!ONB?.ref?.code;
    run of the questionnaire the moment the user leaves the plan step (ONB.pf), so a late answer never moves someone mid-way.
    No answer yet (offline, first seconds): the last answer this device got, otherwise PAY_FIRST_DEFAULT. */
 const PAY_FIRST_DEFAULT=true;
-const FLOW={pf:null};
+const FLOW={pf:null,sk:null};
+/* the paywall's "not now" button, also from the server (signup_flow.skip; 2026-12-03). Default: shown. Frozen per run with ONB.pf. */
+try{ const v=localStorage.getItem('nr-sk'); if(v==='1'||v==='0')FLOW.sk=v==='1'; }catch(_){}
+const paySkip=()=>ONB&&ONB.sk!=null?!!ONB.sk:FLOW.sk!=null?FLOW.sk:true;
 try{ const v=localStorage.getItem('nr-pf'); if(v==='1'||v==='0')FLOW.pf=v==='1'; }catch(_){}
 const payFirst=()=>ONB&&ONB.pf!=null?!!ONB.pf:FLOW.pf!=null?FLOW.pf:PAY_FIRST_DEFAULT;
 function flowLoad(){ try{ if(!IS_NATIVE||typeof DID==='undefined'||!DID)return; sb.rpc('signup_flow',{p_did:DID}).then(({data,error})=>{ if(error||!data||typeof data.pay_first!=='boolean')return;
-    FLOW.pf=data.pay_first; try{ localStorage.setItem('nr-pf',data.pay_first?'1':'0'); }catch(_){} },()=>{}); }catch(_){} }
+    FLOW.pf=data.pay_first; try{ localStorage.setItem('nr-pf',data.pay_first?'1':'0'); }catch(_){}
+    if(typeof data.skip==='boolean'){ FLOW.sk=data.skip; try{ localStorage.setItem('nr-sk',data.skip?'1':'0'); }catch(_){} } },()=>{}); }catch(_){} }
 const onbPayFlow=tr=>payFirst()&&(onbHardOS()||(NOCARD&&IS_NATIVE))&&!ONB.redo&&!ONB.authed&&!ONB.ref?.code&&!ONB.paid&&(!tr||((NOCARD||onbAnyTrial()>0)&&NAT.perm!=='granted'));
 async function rcInitAnon(){ if(!IS_NATIVE||S.user||RC.ready||!RC_KEYS[NATIVE_OS])return; const P=capP('Purchases'); if(!P)return;
   try{ await P.configure({apiKey:RC_KEYS[NATIVE_OS]}); RC.ready=true; RC.uid=null; await rcLoad(); }catch(e){ RC.err=String(e?.message||e); rcPaint(); } }
@@ -4098,7 +4104,7 @@ function onbPayHTML(inner,end){ if(NOCARD&&!end)return onbOfferHTML(inner);
       <button class="nc-pl ${ann?'':'on'}" role="radio" aria-checked="${!ann}" data-act="onb-pp" data-v="m"><b>${tt('חודשי')}</b><span class="num" dir="ltr">${mo(m)}</span><small>${tt('לחודש')}</small></button></div>`;
   const price=!pk?`<div class="pay-p">${RC.err?`${tt('לא הצלחנו לטעון את המסלולים.')} <button class="linkbtn" data-act="rc-reload">${tt('נסה שוב')}</button>`:tt('טוען מסלולים…')}</div>`
     :`<div class="pay-p">${d?`<b>${tt('{0} ימי ניסיון חינם').replace('{0}',d)}</b>, ${tt('ואז')} `:''}<span class="num" dir="ltr">${pr}</span> ${ann?tt('לשנה'):tt('לחודש')}</div>`;
-  const H=`<div class="pay-hero"><img class="pay-bg" src="img/pay.jpg" alt="" aria-hidden="true">${!end?`<button class="pay-later" data-act="onb-paylater">${tt('לא עכשיו')}</button>`:''}<div class="ob-brand"><img src="icon-192.png" alt=""><span dir="ltr">Next<b>Rep</b></span></div></div>
+  const H=`<div class="pay-hero"><img class="pay-bg" src="img/pay.jpg" alt="" aria-hidden="true">${!end&&(paySkip()||!pk||RC.err)?`<button class="pay-later" data-act="onb-paylater">${tt('לא עכשיו')}</button>`:''}<div class="ob-brand"><img src="icon-192.png" alt=""><span dir="ltr">Next<b>Rep</b></span></div></div>
     <div class="ob-pad" style="padding-top:6px"><h1 class="ob-h2" style="text-align:center">${end?`${tt('השבוע החינמי הסתיים')}<br><span class="acc">${tt('ממשיכים מאיפה שעצרת')}</span>`:`${nm?`<span data-notr>${nm}</span>, `:''}${tt('התוכנית שלך מוכנה')}<br><span class="acc">${tt('ומקס מחכה לך')}</span>`}</h1>${end?`<p class="ob-sub" style="text-align:center;margin:8px auto 0">${ncRecapLine()}</p>`:''}</div>
     <div class="pay-ben">${ben.map(([t,s])=>`<div><i>${ONB_CHK}</i><span><b>${t}</b><small>${s}</small></span></div>`).join('')}</div>
     <div style="flex:1"></div>
@@ -4120,6 +4126,8 @@ async function payNudge(on){ if(!IS_NATIVE)return; const LN=capP('LocalNotificat
 /* the trial reminder: a local notification 2 days before a store free trial ends (set on purchase) */
 function trialEndKeep(info){ try{ const e=info?.entitlements?.active?.premium; if(e&&String(e.periodType||'').toUpperCase()==='TRIAL'&&e.expirationDate)localStorage.setItem('nr-trial-end',String(+new Date(e.expirationDate))); }catch(_){} }
 function vOnb(){
+  /* the app reopened on the trial or paywall step before sign-in: the store was never set up in this launch, so the plans never loaded and "start" stayed disabled (found 2026-12-03) */
+  try{ if(!S.user&&!RC.ready&&!vOnb._rc&&['plan','trial','pay'].includes(ONB_STEPS[ONB?.s])){ vOnb._rc=1; setTimeout(()=>{ vOnb._rc=0; rcInitAnon(); },0); } }catch(_){}
   const st=ONB_STEPS[ONB.s]||'welcome', a=ONB.a, nm=esc(String(a.name||'').trim());
   let h='';
   if(st==='welcome'){
@@ -4288,7 +4296,7 @@ function onbPaint(){
     if(nw&&nw.id==='onb'){ onbMorph(cur,nw); return; }
   }
   if(ONB.authed){ let el=$('#onbpost'); if(!el){ el=document.createElement('div'); el.id='onbpost'; document.body.appendChild(el); } el.innerHTML=vOnb(); } else render(); }
-function onbGo(s){ if(ONB.pf==null&&!ONB.authed&&!ONB.redo&&s>ONB_STEPS.indexOf('plan')){ ONB.pf=payFirst(); try{ logFunnel('flow',{pf:ONB.pf?1:0}); }catch(_){} }
+function onbGo(s){ if(ONB.pf==null&&!ONB.authed&&!ONB.redo&&s>ONB_STEPS.indexOf('plan')){ ONB.pf=payFirst(); ONB.sk=paySkip(); try{ logFunnel('flow',{pf:ONB.pf?1:0,sk:ONB.sk?1:0}); }catch(_){} }
   { const dir=s>=ONB.s?1:-1; let g=0; while(g++<4&&((ONB_STEPS[s]==='trial'&&!onbPayFlow(true))||(ONB_STEPS[s]==='pay'&&!onbPayFlow())))s+=dir; }
   if(ONB.redo){ if(s<ONB_STEPS.indexOf('goal')){ onbRedoEnd(); return; } if(ONB_STEPS[s]==='save'){ onbRedoFinish(); return; } if(ONB_STEPS[s]==='health'&&S.settings.hq)s+=(s>ONB.s?1:-1); }
   if(ONB_STEPS[s]==='invite'&&(!ONB.ref||ONB.refDone||NOREF()))s+=(s>ONB.s?1:-1); if(ONB_STEPS[s]==='body'&&ONB_STEPS[ONB.s]!=='body'){ ONB.bsx=!ONB.a.sex; ONB.bq=s>ONB.s?0:99; } ONB.s=Math.max(ONB.authed?1:0,Math.min(ONB_STEPS.length-1,s)); onbSave(); onbPaint(); try{ $('#onb')?.scrollTo(0,0); }catch(_){}
@@ -4393,7 +4401,7 @@ async function onbApply(){
 }
 const onbNeedPay=()=>!!(S.plan?.hard&&!S.plan?.premium&&!ONB?.paid&&onbHardOS());
 function onbAfter(){
-  try{ if(ONB.pf!=null)logEv('flow',{pf:ONB.pf?1:0}); }catch(_){}
+  try{ if(ONB.pf!=null)logEv('flow',{pf:ONB.pf?1:0,sk:paySkip()?1:0}); }catch(_){}
   // said "not now" at the paywall before signing in: no second paywall, the preview opens
   if(onbNeedPay()&&ONB.later){ ONB.later=false; onbSave(); $('#onbpost')?.remove(); ONB.post=null; enterApp._ro=true; S.tab='home'; enterApp(S.user); return; }
   if(ONB.later){ ONB.later=false; onbSave(); }
@@ -4477,7 +4485,7 @@ async function natGoogle(){
     catch(e){ const m=String(e?.message||e?.code||e); console.warn('google native',m); logEv('login_fail',{p:'google',native:1,m:m.slice(0,80)});
       // Android never stops here silently: whatever Google's sheet answered, the browser sign-in below still opens.
       if(NATIVE_OS==='ios'&&/cancel|-5\b|12501/i.test(m)){ NAUTH={busy:'',err:''}; render(); return; }
-      if(NATIVE_OS==='ios'){ NAUTH={busy:'',err:tt('ההתחברות עם Google נכשלה. נסה שוב.')}; render(); return; } } }
+      if(NATIVE_OS==='ios'){ NAUTH={busy:'',err:/safari/i.test(m)?tt('חלון ההתחברות של Google לא נפתח במכשיר הזה. אפשר להתחבר עם Apple.'):tt('ההתחברות עם Google נכשלה. נסה שוב.')}; render(); return; } } }
   try{
     const {data,error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:NAT_CB,skipBrowserRedirect:true,queryParams:{prompt:'select_account'}}});
     if(error||!data?.url)throw error||new Error('no url');
@@ -4506,7 +4514,7 @@ async function natApple(){
     logEv('login_ok',{p:'apple'}); logFunnel('login_ok',{p:'apple'});
     const nm=[r.response.givenName,r.response.familyName].filter(Boolean).join(' ').trim();  // Apple sends the name only on the first sign-in
     if(nm&&!data?.user?.user_metadata?.full_name)sb.auth.updateUser({data:{full_name:nm}}).then(({data:d})=>{ if(d?.user&&S.user){ S.user=d.user; render(); } });
-  }catch(e){ const m=String(e?.message||e?.code||e); console.warn('apple',m);
+  }catch(e){ const m=String(e?.message||e?.code||e); console.warn('apple',m); try{ logEv('login_fail',{p:'apple',native:1,m:m.slice(0,80)}); }catch(_){}  /* Apple failures and cancels were not logged at all (2026-12-03) */
     NAUTH={busy:'',err:/cancel|1001/i.test(m)?'':tt('ההתחברות עם Apple נכשלה. נסה שוב.')}; render(); }
 }
 if(IS_NATIVE){
@@ -11968,7 +11976,7 @@ function inviteText(){ const d=+INV.st?.trial_days||14;
   return tt(G('היי! אני משתמש ב-NextRep, אפליקציה בעברית שזוכרת לי כל סט, מחשבת קלוריות מצילום של הצלחת ובונה לי תפריט. דרך הקישור שלי מקבלים {d} ימים חינם.','היי! אני משתמשת ב-NextRep, אפליקציה בעברית שזוכרת לי כל סט, מחשבת קלוריות מצילום של הצלחת ובונה לי תפריט. דרך הקישור שלי מקבלים {d} ימים חינם.')).replace('{d}',d)+(INV.code?` ${tt('קוד ההזמנה')}: ${INV.code}`:''); }
 /* before sign-in nothing reaches app_events, so pre-signup steps go to an anonymous per-device log: where do new installs drop off? */
 const DID=(()=>{ try{ let d=localStorage.getItem('nr-did'); if(!d){ d=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)); localStorage.setItem('nr-did',d); } return d; }catch(_){ return ''; } })();
-function logFunnel(k,meta){ try{ if(!DID)return; const m={...(meta||{}),...(typeof ONB!=='undefined'&&ONB&&ONB.pf!=null?{pf:ONB.pf?1:0}:{}),os:/android/i.test(navigator.userAgent)?'a':/iPhone|iPad|iPod/i.test(navigator.userAgent)?'i':'w'}; sb.rpc('log_funnel',{p_did:DID,p_kind:String(k).slice(0,40),p_meta:m}).then(()=>{},()=>{}); }catch(_){} }
+function logFunnel(k,meta){ try{ if(!DID)return; const m={...(meta||{}),...(typeof ONB!=='undefined'&&ONB&&ONB.pf!=null?{pf:ONB.pf?1:0,sk:paySkip()?1:0}:{}),os:/android/i.test(navigator.userAgent)?'a':/iPhone|iPad|iPod/i.test(navigator.userAgent)?'i':'w'}; sb.rpc('log_funnel',{p_did:DID,p_kind:String(k).slice(0,40),p_meta:m}).then(()=>{},()=>{}); }catch(_){} }
 /* first open of a fresh install, and every cold start while still signed out */
 setTimeout(()=>{ try{ if(S.user)return; let f=0; try{ f=!localStorage.getItem('nr-launched'); localStorage.setItem('nr-launched','1'); }catch(_){} logFunnel(f?'first_open':'open',{}); }catch(_){} },4000);
 function logEv(k,meta){ try{

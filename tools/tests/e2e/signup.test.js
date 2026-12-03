@@ -61,6 +61,7 @@ async function buyFromSheet(t, c) {
 }
 
 async function scenario(name, cfg, fn) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
   console.log('\n■ ' + name); const c = checker(name); let t;
   // the order comes from the server; a scenario that does not say otherwise tests sign-in first
   try { t = await launch({ out: OUT, payFirst: false, ...cfg }); await t.wait(1200); await fn(t, c);
@@ -241,12 +242,14 @@ async function scenario(name, cfg, fn) {
 
 
   // ───────── paywall before sign-in (the server's order) ─────────
-  async function payFirstToPaywall(t, c) {
+  async function payFirstToPaywall(t, c, later = true) {
     let st = await t.walkOnboarding(); c.ok(st.onb === 'trial' && !st.user, `after the questions comes the trial reminder, before any sign-in (${st.onb})`);
     await t.shot('pf-1-trial'); await t.tap('[data-act="onb-next"]'); await t.wait(1500); st = await t.state();
     c.ok(st.onb === 'pay' && !st.user, `then the paywall, still without an account (${st.onb})`); await t.shot('pf-2-paywall');
     const pw = await t.ev(() => { const e = document.querySelector('#onb'); return { cards: e.querySelectorAll('.nc-pl').length, later: !!e.querySelector('.pay-later'), txt: e.innerText.replace(/\s+/g, ' ') }; });
-    c.ok(pw.cards === 2 && pw.later && /להתחיל 7 ימים חינם/.test(pw.txt) && /39\.90/.test(pw.txt) && /249\.90/.test(pw.txt), 'two plans, both prices, "start 7 days free" and "not now"');
+    if (later) c.ok(pw.cards === 2 && pw.later && /להתחיל 7 ימים חינם/.test(pw.txt) && /39\.90/.test(pw.txt) && /249\.90/.test(pw.txt), 'two plans, both prices, "start 7 days free" and "not now"');
+    else c.ok(pw.cards === 2 && !pw.later && /להתחיל 7 ימים חינם/.test(pw.txt) && /39\.90/.test(pw.txt) && /249\.90/.test(pw.txt), 'two plans, both prices, "start 7 days free" — and no "not now"');
+    return pw;
   }
 
   for (const os of ['ios', 'android'])
@@ -300,6 +303,99 @@ async function scenario(name, cfg, fn) {
     await t.ev(() => { [...document.querySelectorAll('#onb [data-act="rc-buy"]')].find(b => b.getClientRects().length)?.click(); }); await t.wait(2500); s = await t.state();
     c.ok(s.onb === 'save', 'and buying there works'); await t.tap('[data-act="nat-apple"]'); await t.wait(4000); s = await t.state();
     c.ok(s.user && !s.locked && s.mode === 'app', `ends in the open app, not the preview (locked=${s.locked})`);
+  });
+
+  /* 2026-12-03: the server can hide the paywall's "not now" (signup_flow.skip) */
+  for (const os of ['ios', 'android'])
+    await scenario(`No skip · ${os} · the paywall has no "not now"; buy → sign in → app open`, { os, payFirst: true, skip: false }, async (t, c) => {
+      const pw = await payFirstToPaywall(t, c, false); await t.shot('ns-' + os + '-paywall');
+      c.ok(/כבר יש לי חשבון/.test(pw.txt) && /שחזור רכישות/.test(pw.txt), 'still has "I already have an account" and "restore purchases"');
+      const fu = (await t.calls()).funnel; c.ok(fu.some(e => e.kind === 'flow' && e.meta?.sk === 0), 'the device\'s skip setting (off) was logged for comparison');
+      await t.ev(() => { [...document.querySelectorAll('#onb [data-act="rc-buy"]')].find(b => b.getClientRects().length)?.click(); }); await t.wait(2500);
+      let s = await t.state(); c.ok(s.onb === 'save' && !s.user, 'after paying comes the sign-in screen (' + s.onb + ')');
+      await t.tap(os === 'ios' ? '[data-act="nat-apple"]' : '[data-act="nat-google"]'); await t.wait(4000); s = await t.state();
+      c.ok(s.user && s.mode === 'app' && !s.locked, `signed in and the app is open (mode=${s.mode} locked=${s.locked})`);
+      const o = await t.clearOverlays(); c.ok(!o.stuck.length, 'nothing stuck' + (o.stuck.length ? ' — ' + JSON.stringify(o.stuck[0]) : ''));
+      c.ok(!o.seen.some(x => x.acts.includes('rc-buy')), 'no second paywall');
+    });
+
+  await scenario('No skip · cancels the store sheet, closes the app, comes back next day', { os: 'ios', payFirst: true, skip: false }, async (t, c) => {
+    await payFirstToPaywall(t, c, false); await t.ev(() => { window.__buy = 'cancel'; });
+    await t.ev(() => { [...document.querySelectorAll('#onb [data-act="rc-buy"]')].find(b => b.getClientRects().length)?.click(); }); await t.wait(2000);
+    let s = await t.state(); c.ok(s.onb === 'pay' && !s.user, 'after cancelling, still on the paywall');
+    c.ok(await t.ev(() => !document.querySelector('#onb .pay-later') && !!document.querySelector('#onb [data-act="rc-buy"]:not([disabled])')), 'still no "not now", and the buy button works again');
+    await t.relaunch(1); s = await t.state();
+    c.ok(s.onb === 'pay' && !s.user, `next day the app opens on the paywall again (${s.onb})`);
+    c.ok(await t.ev(() => !document.querySelector('#onb .pay-later')), 'still without "not now" (the setting is kept for this signup)');
+    await t.ev(() => { window.__buy = null; [...document.querySelectorAll('#onb [data-act="rc-buy"]')].find(b => b.getClientRects().length)?.click(); }); await t.wait(2500);
+    await t.tap('[data-act="nat-apple"]'); await t.wait(4000); s = await t.state();
+    c.ok(s.user && s.mode === 'app' && !s.locked, 'buying then works: signed in, app open');
+  });
+
+  await scenario('No skip · "I already have an account" from the paywall', { os: 'ios', payFirst: true, skip: false }, async (t, c) => {
+    await payFirstToPaywall(t, c, false); await t.tap('[data-act="onb-login"]'); await t.wait(1200);
+    const s = await t.state(); const has = await t.ev(() => !!document.querySelector('[data-act="nat-apple"]'));
+    c.ok(has, `it opens the sign-in buttons (onb=${s.onb})`);
+  });
+
+  await scenario('No skip · plans fail to load → "not now" shows, nobody is trapped', { os: 'android', payFirst: true, skip: false, rcFail: true }, async (t, c) => {
+    let st = await t.walkOnboarding(); if (st.onb === 'trial') { await t.tap('[data-act="onb-next"]'); await t.wait(2500); } st = await t.state(); /* no plans → no trial step */
+    c.ok(st.onb === 'pay', 'on the paywall (' + st.onb + ')'); await t.shot('ns-rcfail');
+    c.ok(await t.ev(() => !!document.querySelector('#onb .pay-later')), '"not now" is there when the plans could not load');
+    await t.tap('.pay-later'); await t.wait(800); await t.tap('[data-act="nat-google"]'); await t.wait(4000); st = await t.state();
+    c.ok(st.user && st.preview, 'not now → sign in → preview');
+  });
+
+  await scenario('Skip on (server says so) → "not now" shows', { os: 'ios', payFirst: true, skip: true }, async (t, c) => {
+    await payFirstToPaywall(t, c, true);
+    c.ok(await t.ev(() => localStorage.getItem('nr-sk')) === '1', 'the answer is stored on the device');
+  });
+
+  await scenario('Skip off is remembered on the device', { os: 'ios', payFirst: true, skip: false }, async (t, c) => {
+    await t.wait(800); c.ok(await t.ev(() => localStorage.getItem('nr-sk')) === '0', 'the answer (no skip) was stored');
+  });
+
+  /* the app closed half-way through signup, then opened again (2026-12-03 sweep) */
+  await scenario('Resume · paid at the paywall, app closed before sign-in, reopened', { os: 'ios', payFirst: true, skip: false }, async (t, c) => {
+    await payFirstToPaywall(t, c, false);
+    await t.ev(() => { [...document.querySelectorAll('#onb [data-act="rc-buy"]')].find(b => b.getClientRects().length)?.click(); }); await t.wait(2500);
+    await t.relaunch(0); let s = await t.state(); await t.shot('rs-paid');
+    c.ok(s.onb === 'save' && !s.user, `reopens on the sign-in screen, not the paywall again (${s.onb})`);
+    c.ok(await t.ev(() => /המנוי פעיל/.test(document.querySelector('#onb')?.innerText || '')), 'which still says the subscription is active');
+    const buys = (await t.calls()).plug.filter(x => x.p === 'Purchases.purchasePackage').length;
+    await t.tap('[data-act="nat-apple"]'); await t.wait(4000); s = await t.state();
+    c.ok(s.user && s.mode === 'app' && !s.locked, `signs in into the open app (mode=${s.mode} locked=${s.locked})`);
+    c.ok((await t.calls()).plug.filter(x => x.p === 'Purchases.purchasePackage').length === buys, 'without paying a second time');
+    c.ok((await t.calls()).rpc.some(x => x.n === 'plug:syncPurchases'), 'the earlier purchase is attached to the account (sync)');
+    const o = await t.clearOverlays(); c.ok(!o.stuck.length && !o.seen.some(x => x.acts.includes('rc-buy')), 'nothing stuck, no paywall');
+  });
+
+  await scenario('Resume · "not now", app closed on the sign-in screen, reopened next day', { os: 'android', payFirst: true }, async (t, c) => {
+    await payFirstToPaywall(t, c); await t.tap('.pay-later'); await t.wait(800);
+    await t.relaunch(1); let s = await t.state(); await t.shot('rs-later');
+    c.ok(s.onb === 'save' || s.onb === 'pay', `reopens on sign-in or the paywall (${s.onb})`);
+    if (s.onb === 'pay') { c.ok(await t.ev(() => !document.querySelector('#onb [data-act="rc-buy"]')?.disabled), 'the buy button works'); await t.tap('.pay-later'); await t.wait(800); }
+    await t.tap('[data-act="nat-google"]'); await t.wait(4000); s = await t.state();
+    c.ok(s.user && s.preview, 'signs in into the preview');
+    const o = await t.clearOverlays(); c.ok(!o.stuck.length, 'nothing stuck');
+  });
+
+  await scenario('Resume · closed on the trial-reminder step, reopened: plans load, buying works', { os: 'android', payFirst: true, skip: false }, async (t, c) => {
+    const st = await t.walkOnboarding(); c.ok(st.onb === 'trial', 'on the reminder step (' + st.onb + ')');
+    await t.relaunch(0); await t.wait(1500); let s = await t.state();
+    if (s.onb === 'trial') { await t.tap('[data-act="onb-next"]'); await t.wait(1500); s = await t.state(); }
+    c.ok(s.onb === 'pay', 'reaches the paywall (' + s.onb + ')');
+    c.ok(await t.ev(() => (RC.pkgs || []).length === 2 && !document.querySelector('#onb [data-act="rc-buy"]').disabled), 'the plans loaded and "start" is enabled');
+    await t.ev(() => { [...document.querySelectorAll('#onb [data-act="rc-buy"]')].find(b => b.getClientRects().length)?.click(); }); await t.wait(2500);
+    await t.tap('[data-act="nat-google"]'); await t.wait(4000); s = await t.state();
+    c.ok(s.user && s.mode === 'app' && !s.locked, 'bought, signed in, app open');
+  });
+
+  await scenario('No skip · back from the paywall and forward again: still no "not now"', { os: 'ios', payFirst: true, skip: false }, async (t, c) => {
+    await payFirstToPaywall(t, c, false); await t.tap('[data-act="onb-back"]'); await t.wait(800);
+    let s = await t.state(); c.ok(s.onb !== 'pay', 'back left the paywall (' + s.onb + ')');
+    await t.tap('[data-act="onb-next"]'); await t.wait(1200); s = await t.state();
+    c.ok(s.onb === 'pay' && await t.ev(() => !document.querySelector('#onb .pay-later')), 'forward again: paywall, still without "not now"');
   });
 
   await scenario('Server gives no answer (offline) → the built-in order: paywall first', { os: 'ios', payFirst: 'none' }, async (t, c) => {
