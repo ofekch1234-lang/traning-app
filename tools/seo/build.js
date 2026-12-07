@@ -50,21 +50,21 @@ const T={
  he:{dir:'rtl',lang:'he',title:(n,f)=>`${shortOf(n)}: ${r0(f.k)} קלוריות ו-${r1(f.p)} גר׳ חלבון ל-100 גרם`,h1:n=>`כמה קלוריות יש ב${n}?`,sub:'ערכים תזונתיים לפי מאגר המזון הלאומי של משרד הבריאות ויחידות מדידה ביתיות. עודכן ',
    kcal:'קק״ל',in:(u,g)=>`קק״ל ב${u} (${g} גר׳)`,per100:'ל-100 גרם',prot:'גר׳ חלבון',carb:'גר׳ פחמימה',fat:'גר׳ שומן',byAmount:'לפי כמות',amount:'כמות',vs:n=>`${n} מול…`,
    ctaT:n=>`כמה ${n} מותר לך ביום?`,ctaS:'תלוי ביעד שלך. NextRep מחשבת לך יעד יומי של קלוריות וחלבון, ומצלמים את הצלחת במקום לחפש בטבלאות.',ctaB:'להתחיל בחינם',
-   faq:'שאלות נפוצות',related:'מאכלים קרובים',home:'מאגר מזון',crumb:'מאגר מזון',calc:'מחשבון קלוריות יומי',calcBmi:'מחשבון BMI',calcProt:'מחשבון חלבון',
+   faq:'שאלות נפוצות',related:'מאכלים קרובים',home:'מאגר מזון',crumb:'מאגר מזון',calc:'מחשבון קלוריות יומי',calcBmi:'מחשבון BMI',calcFat:'מחשבון אחוזי שומן',calcProt:'מחשבון חלבון',
    indexT:'מאגר קלוריות וערכים תזונתיים למזון ישראלי',indexS:n=>`${n} מאכלים ומוצרים מהמאגר הלאומי של משרד הבריאות, עם יחידות אמיתיות: פיתה, כף, פרוסה, גביע. חפשו מאכל או בחרו קטגוריה.`,search:'חיפוש מאכל…',more:'עוד',
    footer:'הנתונים מבוססים על מאגר המזון הלאומי של משרד הבריאות ועל משקלי יחידות ממוצעים. הערכים משוערים ואינם תחליף לייעוץ תזונתי.',app:'NextRep: אפליקציית אימונים ותזונה. זוכרת כל סט, מצלמים ארוחה ומקבלים קלוריות, ומאמן AI אישי.',
    g:'גר׳',unitDefault:'מנה',staples:'מאכלים נפוצים'},
  en:{dir:'ltr',lang:'en',title:n=>`How many calories in ${n}? Nutrition facts`,h1:n=>`How many calories are in ${n}?`,sub:'Nutrition facts from the Israeli Ministry of Health food database, with real-life serving sizes. Updated ',
    kcal:'kcal',in:(u,g)=>`kcal per ${u} (${g} g)`,per100:'per 100 g',prot:'g protein',carb:'g carbs',fat:'g fat',byAmount:'By amount',amount:'Amount',vs:n=>`${n} vs…`,
    ctaT:n=>`How much ${n} fits your day?`,ctaS:'Depends on your goal. NextRep sets a daily calorie and protein target for you, and you snap a photo of your plate instead of searching tables.',ctaB:'Start free',
-   faq:'FAQ',related:'Related foods',home:'Food database',crumb:'Food database',calc:'Daily calorie calculator',calcBmi:'BMI calculator',calcProt:'Protein calculator',
+   faq:'FAQ',related:'Related foods',home:'Food database',crumb:'Food database',calc:'Daily calorie calculator',calcBmi:'BMI calculator',calcFat:'Body fat calculator',calcProt:'Protein calculator',
    indexT:'Calories & nutrition facts for Israeli foods',indexS:n=>`${n} foods and products from the Israeli national food database, with real serving sizes: a pita, a tablespoon, a slice, a cup. Search or pick a category.`,search:'Search a food…',more:'more',
    footer:'Data based on the Israeli Ministry of Health national food database and average serving weights. Values are estimates, not nutritional advice.',app:'NextRep: a workout & nutrition app. Remembers every set, counts calories from a photo of your meal, and includes a personal AI coach.',
    g:'g',unitDefault:'serving',staples:'Common foods'},
  ar:{dir:'rtl',lang:'ar',title:(n,f)=>`${shortOf(n)}: ${r0(f.k)} سعرة و${r1(f.p)} غ بروتين لكل 100 غ`,h1:n=>`كم سعرة حرارية في ${n}؟`,sub:'القيم الغذائية حسب قاعدة بيانات الأغذية لوزارة الصحة الإسرائيلية مع مقادير منزلية. تحديث ',
    kcal:'سعرة',in:(u,g)=>`سعرة في ${u} (${g} غ)`,per100:'لكل 100 غ',prot:'غ بروتين',carb:'غ كربوهيدرات',fat:'غ دهون',byAmount:'حسب الكمية',amount:'الكمية',vs:n=>`${n} مقابل…`,
    ctaT:n=>`كم ${n} يناسبك يوميًا؟`,ctaS:'يعتمد على هدفك. NextRep يحسب لك هدفًا يوميًا للسعرات والبروتين، وتصوّر طبقك بدل البحث في الجداول.',ctaB:'ابدأ مجانًا',
-   faq:'أسئلة شائعة',related:'أطعمة مشابهة',home:'قاعدة الأغذية',crumb:'قاعدة الأغذية',calc:'حاسبة السعرات اليومية',calcBmi:'حاسبة BMI',calcProt:'حاسبة البروتين',
+   faq:'أسئلة شائعة',related:'أطعمة مشابهة',home:'قاعدة الأغذية',crumb:'قاعدة الأغذية',calc:'حاسبة السعرات اليومية',calcBmi:'حاسبة BMI',calcFat:'حاسبة نسبة الدهون',calcProt:'حاسبة البروتين',
    indexT:'السعرات والقيم الغذائية للأطعمة المحلية',indexS:n=>`${n} طعامًا ومنتجًا من قاعدة بيانات وزارة الصحة، بمقادير حقيقية: خبزة، ملعقة، شريحة، كوب. ابحث أو اختر فئة.`,search:'ابحث عن طعام…',more:'المزيد',
    footer:'البيانات مبنية على قاعدة بيانات الأغذية الوطنية لوزارة الصحة وأوزان حصص متوسطة. القيم تقديرية وليست نصيحة غذائية.',app:'NextRep: تطبيق تمارين وتغذية. يتذكر كل مجموعة، يحسب السعرات من صورة وجبتك، ومعه مدرب ذكاء اصطناعي شخصي.',
    g:'غ',unitDefault:'حصة',staples:'أطعمة شائعة'},
@@ -173,7 +173,7 @@ const FOOT=(l,alts)=>`<div class="foot">${T[l].footer}<br><br>${T[l].app}
 const calcBase=l=>l==='he'?'/calc/':`/${l}/calc/`;
 // link the guides hub only for languages that actually have guides (no /ar/guide/ yet: a link there is a 404 on every Arabic page)
 const hasGuides=l=>{ const d=path.join(__dirname,'guides',l); return fs.existsSync(d)&&fs.readdirSync(d).some(f=>f.endsWith('.md')); };
-const calcLinks=l=>`${hasGuides(l)?`<a href="${l==='he'?'/guide/':'/'+l+'/guide/'}">${l==='he'?'מדריכים':'أدلة'}</a>`:''}<a href="${calcBase(l)}">${T[l].calc}</a><a href="${calcBase(l)}bmi">${T[l].calcBmi}</a><a href="${calcBase(l)}protein">${T[l].calcProt}</a>`;
+const calcLinks=l=>`${hasGuides(l)?`<a href="${l==='he'?'/guide/':'/'+l+'/guide/'}">${l==='he'?'מדריכים':'أدلة'}</a>`:''}<a href="${calcBase(l)}">${T[l].calc}</a><a href="${calcBase(l)}bmi">${T[l].calcBmi}</a>${T[l].calcFat?`<a href="${calcBase(l)}body-fat">${T[l].calcFat}</a>`:''}<a href="${calcBase(l)}protein">${T[l].calcProt}</a>`;
 // meta description = the answer to the search ("כמה קלוריות יש ב…", "… ערך תזונתי"): per household unit first, then the 100 g nutrition facts
 const DESC={
  he:(n,f,u,kU)=>`כמה קלוריות יש ב${n}? ${u?`ב${unitName(u,'he')} ${oneHe(u)} (${u.g} גר׳) יש ${nf(kU)} קלוריות, וב-100 גרם ${nf(f.k)}.`:`ב-100 גרם יש ${nf(f.k)} קלוריות.`} ערך תזונתי ל-100 גרם: ${r1(f.p)} גר׳ חלבון, ${r1(f.cb)} גר׳ פחמימות ו-${r1(f.ft)} גר׳ שומן`,
@@ -269,7 +269,7 @@ for(const l of LANGS){
 }
 // calculators
 const calc=require('./calc.js'); const calcUrls=[];
-for(const l of LANGS){ for(const [kind,p] of [['cal',''],['bmi','bmi'],['prot','protein']]){ const u=calcBase(l)+p; w(u||'/calc/',calc.page(HEAD,FOOT,l,kind,calcLinks)); calcUrls.push(u); } }
+for(const l of LANGS){ for(const [kind,p] of [['cal',''],['bmi','bmi'],['fat','body-fat'],['prot','protein']]){ const u=calcBase(l)+p; w(u||'/calc/',calc.page(HEAD,FOOT,l,kind,calcLinks)); calcUrls.push(u); } }
 // guides
 const guides=require('./guides.js'); const guideUrls=[];
 for(const l of LANGS){ const all=guides.load(l); if(!all.length)continue; for(const g of all){ w(g.path,guides.page(HEAD,FOOT,l,g,all,calcLinks)); guideUrls.push(g.path); } w(guides.base(l),guides.index(HEAD,FOOT,l,all)); guideUrls.push(guides.base(l)); }
